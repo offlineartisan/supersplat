@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: MIT
+#![targets("x86_64-linux")]
+#![total]
+
+//! Proved scalar reference kernels (`supersplat_base`) modeling playcanvas/supersplat
+//! `SHRotation.apply` (src/sh-utils.ts:362-405).
+//!
+//! Regime B (0 ULP, exact binary64 left-to-right summation order with no FMA contraction).
+//! Reuses `dsp_core::{fir_mac64, dot_seq64}`.
+
+use dsp_core::fir_mac64;
+
+ghost { from RattleIeee.Float use canonicalize };
+ghost { from native.List use get_or };
+
+/// Sequential binary64 dot product at offsets `s_off` and `m_off`, matching JS `dp(n, start, a, b)`.
+#[inline(always)]
+pub fn dp_base(src: &[f64], s_off: usize, mat: &[f64], m_off: usize, n: usize) -> f64
+    requires { (s_off + n ≤ length src.now) × (m_off + n ≤ length mat.now) }
+    ensures { canonicalize result ≡ specs.dot_off64 src.now s_off mat.now m_off n }
+{
+    let mut sum = 0.0_f64;
+    let mut i: usize = 0;
+    while i < n {
+        sum = fir_mac64(sum, src[s_off + i], mat[m_off + i]);
+        i += 1;
+    }
+    sum
+}
+
+/// Apply one SH rotation band (`n x n` row-major flat matrix) out-of-place.
+#[inline(never)]
+pub fn apply_band_out_base(src: &[f64], mat: &[f64], dst: &mut [f64], s_off: usize, n: usize)
+    requires {
+        (s_off + n ≤ length src.now)
+        × (s_off + n ≤ length dst.old)
+        × (n * n ≤ length mat.now)
+    }
+    ensures len { length dst.new ≡ length dst.old }
+    ensures vals {
+        (k : ℕ) → k < n →
+            canonicalize (specs.lane_f64 dst.new (s_off + k))
+            ≡ specs.sh_row_f64 mat.now 0 src.now s_off n k
+    }
+{
+    let mut r: usize = 0;
+    while r < n {
+        dst[s_off + r] = dp_base(src, s_off, mat, r * n, n);
+        r += 1;
+    }
+}
+
+/// Apply one SH rotation band in-place via a scratch copy (mirrors `coeffsIn.set(result)`).
+#[inline(never)]
+pub fn apply_band_inplace_base(mat: &[f64], dst: &mut [f64], scratch: &mut [f64], s_off: usize, n: usize)
+    requires {
+        (s_off + n ≤ length dst.old)
+        × (n ≤ length scratch.old)
+        × (n * n ≤ length mat.now)
+    }
+    ensures len { length dst.new ≡ length dst.old }
+    ensures vals {
+        (k : ℕ) → k < n →
+            canonicalize (specs.lane_f64 dst.new (s_off + k))
+            ≡ specs.sh_row_f64 mat.now 0 dst.old s_off n k
+    }
+{
+    let mut c: usize = 0;
+    while c < n {
+        scratch[c] = dst[s_off + c];
+        c += 1;
+    }
+    let mut r: usize = 0;
+    while r < n {
+        dst[s_off + r] = dp_base(scratch, 0, mat, r * n, n);
+        r += 1;
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn test_base_rx90_b1()
+    panics_only_if { ⊤ }
+{
+    let sh1: [f64; 9] = [0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+    let src: [f64; 3] = [1.5, -2.25, 0.75];
+    let mut dst_out: [f64; 3] = [0.0; 3];
+    let mut dst_in: [f64; 3] = [1.5, -2.25, 0.75];
+    let mut scratch: [f64; 3] = [0.0; 3];
+    apply_band_out_base(&src, &sh1, &mut dst_out, 0, 3);
+    apply_band_inplace_base(&sh1, &mut dst_in, &mut scratch, 0, 3);
+    assert_eq!(dst_out[0].to_bits(), dst_in[0].to_bits());
+    assert_eq!(dst_out[1].to_bits(), dst_in[1].to_bits());
+    assert_eq!(dst_out[2].to_bits(), dst_in[2].to_bits());
+}

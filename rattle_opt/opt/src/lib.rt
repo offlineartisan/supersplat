@@ -1,0 +1,352 @@
+// SPDX-License-Identifier: MIT
+#![targets("x86_64-linux")]
+#![total]
+
+//! Proved flat-matrix, unrolled, zero-scratch SH rotation kernels (`supersplat_opt`)
+//! for playcanvas/supersplat `SHRotation.apply`.
+//!
+//! Every kernel proves the EXACT same binary64 left-to-right IEEE-754 specification
+//! (`dot_off64` / `sh_row_f64`, Regime B, 0 ULP) as `supersplat_base`, with
+//! `#![total]`, `proved = True`, 0 axioms, and 0 `unsafe`.
+
+use dsp_core::fir_mac64;
+
+ghost { from RattleIeee.Float use canonicalize };
+ghost { from native.List use get_or };
+
+// ============================================================================
+// Unrolled fixed-size binary64 dot products (exact left-to-right order)
+// ============================================================================
+
+#[inline(always)]
+pub fn dot3_seq64_opt(
+    s0: f64, s1: f64, s2: f64,
+    m0: f64, m1: f64, m2: f64,
+) -> f64
+    ensures {
+        canonicalize result
+        ≡ specs.fir_mac64
+            (specs.fir_mac64
+                (specs.fir_mac64 specs.zero64 s0 m0)
+                s1 m1)
+            s2 m2
+    }
+{
+    let a0 = fir_mac64(0.0_f64, s0, m0);
+    let a1 = fir_mac64(a0, s1, m1);
+    fir_mac64(a1, s2, m2)
+}
+
+#[inline(always)]
+pub fn dot5_seq64_opt(
+    s0: f64, s1: f64, s2: f64, s3: f64, s4: f64,
+    m0: f64, m1: f64, m2: f64, m3: f64, m4: f64,
+) -> f64
+    ensures {
+        canonicalize result
+        ≡ specs.fir_mac64
+            (specs.fir_mac64
+                (specs.fir_mac64
+                    (specs.fir_mac64
+                        (specs.fir_mac64 specs.zero64 s0 m0)
+                        s1 m1)
+                    s2 m2)
+                s3 m3)
+            s4 m4
+    }
+{
+    let a0 = fir_mac64(0.0_f64, s0, m0);
+    let a1 = fir_mac64(a0, s1, m1);
+    let a2 = fir_mac64(a1, s2, m2);
+    let a3 = fir_mac64(a2, s3, m3);
+    fir_mac64(a3, s4, m4)
+}
+
+#[inline(always)]
+pub fn dot7_seq64_opt(
+    s0: f64, s1: f64, s2: f64, s3: f64, s4: f64, s5: f64, s6: f64,
+    m0: f64, m1: f64, m2: f64, m3: f64, m4: f64, m5: f64, m6: f64,
+) -> f64
+    ensures {
+        canonicalize result
+        ≡ specs.fir_mac64
+            (specs.fir_mac64
+                (specs.fir_mac64
+                    (specs.fir_mac64
+                        (specs.fir_mac64
+                            (specs.fir_mac64
+                                (specs.fir_mac64 specs.zero64 s0 m0)
+                                s1 m1)
+                            s2 m2)
+                        s3 m3)
+                    s4 m4)
+                s5 m5)
+            s6 m6
+    }
+{
+    let a0 = fir_mac64(0.0_f64, s0, m0);
+    let a1 = fir_mac64(a0, s1, m1);
+    let a2 = fir_mac64(a1, s2, m2);
+    let a3 = fir_mac64(a2, s3, m3);
+    let a4 = fir_mac64(a3, s4, m4);
+    let a5 = fir_mac64(a4, s5, m5);
+    fir_mac64(a5, s6, m6)
+}
+
+#[inline(always)]
+pub fn dot9_seq64_opt(
+    s0: f64, s1: f64, s2: f64, s3: f64, s4: f64, s5: f64, s6: f64, s7: f64, s8: f64,
+    m0: f64, m1: f64, m2: f64, m3: f64, m4: f64, m5: f64, m6: f64, m7: f64, m8: f64,
+) -> f64
+    ensures {
+        canonicalize result
+        ≡ specs.fir_mac64
+            (specs.fir_mac64
+                (specs.fir_mac64
+                    (specs.fir_mac64
+                        (specs.fir_mac64
+                            (specs.fir_mac64
+                                (specs.fir_mac64
+                                    (specs.fir_mac64
+                                        (specs.fir_mac64 specs.zero64 s0 m0)
+                                        s1 m1)
+                                    s2 m2)
+                                s3 m3)
+                            s4 m4)
+                        s5 m5)
+                    s6 m6)
+                s7 m7)
+            s8 m8
+    }
+{
+    let a0 = fir_mac64(0.0_f64, s0, m0);
+    let a1 = fir_mac64(a0, s1, m1);
+    let a2 = fir_mac64(a1, s2, m2);
+    let a3 = fir_mac64(a2, s3, m3);
+    let a4 = fir_mac64(a3, s4, m4);
+    let a5 = fir_mac64(a4, s5, m5);
+    let a6 = fir_mac64(a5, s6, m6);
+    let a7 = fir_mac64(a6, s7, m7);
+    fir_mac64(a7, s8, m8)
+}
+
+// ============================================================================
+// In-place zero-scratch band rotation kernels
+// ============================================================================
+
+#[inline(always)]
+pub fn apply_sh_b1_inplace_opt(sh1: &[f64], coeffs: &mut [f64], off: usize)
+    requires { (9 ≤ length sh1.now) × (off + 3 ≤ length coeffs.old) }
+    ensures len { length coeffs.new ≡ length coeffs.old }
+    ensures vals {
+        (k : ℕ) → k < 3 →
+            canonicalize (specs.lane_f64 coeffs.new (off + k))
+            ≡ specs.sh_row_f64 sh1.now 0 coeffs.old off 3 k
+    }
+    ensures other {
+        (idx : ℕ) → idx < length coeffs.old → (idx < off ⊎ off + 3 ≤ idx) →
+            specs.lane_f64 coeffs.new idx ≡ specs.lane_f64 coeffs.old idx
+    }
+{
+    let s0 = coeffs[off];
+    let s1 = coeffs[off + 1];
+    let s2 = coeffs[off + 2];
+    coeffs[off] = dot3_seq64_opt(s0, s1, s2, sh1[0], sh1[1], sh1[2]);
+    coeffs[off + 1] = dot3_seq64_opt(s0, s1, s2, sh1[3], sh1[4], sh1[5]);
+    coeffs[off + 2] = dot3_seq64_opt(s0, s1, s2, sh1[6], sh1[7], sh1[8]);
+}
+
+#[inline(always)]
+pub fn apply_sh_b2_inplace_opt(sh2: &[f64], coeffs: &mut [f64], off: usize)
+    requires { (25 ≤ length sh2.now) × (off + 5 ≤ length coeffs.old) }
+    ensures len { length coeffs.new ≡ length coeffs.old }
+    ensures vals {
+        (k : ℕ) → k < 5 →
+            canonicalize (specs.lane_f64 coeffs.new (off + k))
+            ≡ specs.sh_row_f64 sh2.now 0 coeffs.old off 5 k
+    }
+    ensures other {
+        (idx : ℕ) → idx < length coeffs.old → (idx < off ⊎ off + 5 ≤ idx) →
+            specs.lane_f64 coeffs.new idx ≡ specs.lane_f64 coeffs.old idx
+    }
+{
+    let s0 = coeffs[off];
+    let s1 = coeffs[off + 1];
+    let s2 = coeffs[off + 2];
+    let s3 = coeffs[off + 3];
+    let s4 = coeffs[off + 4];
+    coeffs[off] = dot5_seq64_opt(s0, s1, s2, s3, s4, sh2[0], sh2[1], sh2[2], sh2[3], sh2[4]);
+    coeffs[off + 1] = dot5_seq64_opt(s0, s1, s2, s3, s4, sh2[5], sh2[6], sh2[7], sh2[8], sh2[9]);
+    coeffs[off + 2] = dot5_seq64_opt(s0, s1, s2, s3, s4, sh2[10], sh2[11], sh2[12], sh2[13], sh2[14]);
+    coeffs[off + 3] = dot5_seq64_opt(s0, s1, s2, s3, s4, sh2[15], sh2[16], sh2[17], sh2[18], sh2[19]);
+    coeffs[off + 4] = dot5_seq64_opt(s0, s1, s2, s3, s4, sh2[20], sh2[21], sh2[22], sh2[23], sh2[24]);
+}
+
+#[inline(always)]
+pub fn apply_sh_b3_inplace_opt(sh3: &[f64], coeffs: &mut [f64], off: usize)
+    requires { (49 ≤ length sh3.now) × (off + 7 ≤ length coeffs.old) }
+    ensures len { length coeffs.new ≡ length coeffs.old }
+    ensures vals {
+        (k : ℕ) → k < 7 →
+            canonicalize (specs.lane_f64 coeffs.new (off + k))
+            ≡ specs.sh_row_f64 sh3.now 0 coeffs.old off 7 k
+    }
+    ensures other {
+        (idx : ℕ) → idx < length coeffs.old → (idx < off ⊎ off + 7 ≤ idx) →
+            specs.lane_f64 coeffs.new idx ≡ specs.lane_f64 coeffs.old idx
+    }
+{
+    let s0 = coeffs[off];
+    let s1 = coeffs[off + 1];
+    let s2 = coeffs[off + 2];
+    let s3 = coeffs[off + 3];
+    let s4 = coeffs[off + 4];
+    let s5 = coeffs[off + 5];
+    let s6 = coeffs[off + 6];
+    coeffs[off] = dot7_seq64_opt(
+        s0, s1, s2, s3, s4, s5, s6,
+        sh3[0], sh3[1], sh3[2], sh3[3], sh3[4], sh3[5], sh3[6],
+    );
+    coeffs[off + 1] = dot7_seq64_opt(
+        s0, s1, s2, s3, s4, s5, s6,
+        sh3[7], sh3[8], sh3[9], sh3[10], sh3[11], sh3[12], sh3[13],
+    );
+    coeffs[off + 2] = dot7_seq64_opt(
+        s0, s1, s2, s3, s4, s5, s6,
+        sh3[14], sh3[15], sh3[16], sh3[17], sh3[18], sh3[19], sh3[20],
+    );
+    coeffs[off + 3] = dot7_seq64_opt(
+        s0, s1, s2, s3, s4, s5, s6,
+        sh3[21], sh3[22], sh3[23], sh3[24], sh3[25], sh3[26], sh3[27],
+    );
+    coeffs[off + 4] = dot7_seq64_opt(
+        s0, s1, s2, s3, s4, s5, s6,
+        sh3[28], sh3[29], sh3[30], sh3[31], sh3[32], sh3[33], sh3[34],
+    );
+    coeffs[off + 5] = dot7_seq64_opt(
+        s0, s1, s2, s3, s4, s5, s6,
+        sh3[35], sh3[36], sh3[37], sh3[38], sh3[39], sh3[40], sh3[41],
+    );
+    coeffs[off + 6] = dot7_seq64_opt(
+        s0, s1, s2, s3, s4, s5, s6,
+        sh3[42], sh3[43], sh3[44], sh3[45], sh3[46], sh3[47], sh3[48],
+    );
+}
+
+#[inline(always)]
+pub fn apply_sh_b4_inplace_opt(sh4: &[f64], coeffs: &mut [f64], off: usize)
+    requires { (81 ≤ length sh4.now) × (off + 9 ≤ length coeffs.old) }
+    ensures len { length coeffs.new ≡ length coeffs.old }
+    ensures vals {
+        (k : ℕ) → k < 9 →
+            canonicalize (specs.lane_f64 coeffs.new (off + k))
+            ≡ specs.sh_row_f64 sh4.now 0 coeffs.old off 9 k
+    }
+    ensures other {
+        (idx : ℕ) → idx < length coeffs.old → (idx < off ⊎ off + 9 ≤ idx) →
+            specs.lane_f64 coeffs.new idx ≡ specs.lane_f64 coeffs.old idx
+    }
+{
+    let s0 = coeffs[off];
+    let s1 = coeffs[off + 1];
+    let s2 = coeffs[off + 2];
+    let s3 = coeffs[off + 3];
+    let s4 = coeffs[off + 4];
+    let s5 = coeffs[off + 5];
+    let s6 = coeffs[off + 6];
+    let s7 = coeffs[off + 7];
+    let s8 = coeffs[off + 8];
+    coeffs[off] = dot9_seq64_opt(
+        s0, s1, s2, s3, s4, s5, s6, s7, s8,
+        sh4[0], sh4[1], sh4[2], sh4[3], sh4[4], sh4[5], sh4[6], sh4[7], sh4[8],
+    );
+    coeffs[off + 1] = dot9_seq64_opt(
+        s0, s1, s2, s3, s4, s5, s6, s7, s8,
+        sh4[9], sh4[10], sh4[11], sh4[12], sh4[13], sh4[14], sh4[15], sh4[16], sh4[17],
+    );
+    coeffs[off + 2] = dot9_seq64_opt(
+        s0, s1, s2, s3, s4, s5, s6, s7, s8,
+        sh4[18], sh4[19], sh4[20], sh4[21], sh4[22], sh4[23], sh4[24], sh4[25], sh4[26],
+    );
+    coeffs[off + 3] = dot9_seq64_opt(
+        s0, s1, s2, s3, s4, s5, s6, s7, s8,
+        sh4[27], sh4[28], sh4[29], sh4[30], sh4[31], sh4[32], sh4[33], sh4[34], sh4[35],
+    );
+    coeffs[off + 4] = dot9_seq64_opt(
+        s0, s1, s2, s3, s4, s5, s6, s7, s8,
+        sh4[36], sh4[37], sh4[38], sh4[39], sh4[40], sh4[41], sh4[42], sh4[43], sh4[44],
+    );
+    coeffs[off + 5] = dot9_seq64_opt(
+        s0, s1, s2, s3, s4, s5, s6, s7, s8,
+        sh4[45], sh4[46], sh4[47], sh4[48], sh4[49], sh4[50], sh4[51], sh4[52], sh4[53],
+    );
+    coeffs[off + 6] = dot9_seq64_opt(
+        s0, s1, s2, s3, s4, s5, s6, s7, s8,
+        sh4[54], sh4[55], sh4[56], sh4[57], sh4[58], sh4[59], sh4[60], sh4[61], sh4[62],
+    );
+    coeffs[off + 7] = dot9_seq64_opt(
+        s0, s1, s2, s3, s4, s5, s6, s7, s8,
+        sh4[63], sh4[64], sh4[65], sh4[66], sh4[67], sh4[68], sh4[69], sh4[70], sh4[71],
+    );
+    coeffs[off + 8] = dot9_seq64_opt(
+        s0, s1, s2, s3, s4, s5, s6, s7, s8,
+        sh4[72], sh4[73], sh4[74], sh4[75], sh4[76], sh4[77], sh4[78], sh4[79], sh4[80],
+    );
+}
+
+#[inline(never)]
+pub fn apply_sh_b123_batch_opt(
+    sh1: &[f64],
+    sh2: &[f64],
+    sh3: &[f64],
+    coeffs: &mut [f64],
+    num_channels: usize,
+)
+    requires {
+        (9 ≤ length sh1.now)
+        × (25 ≤ length sh2.now)
+        × (49 ≤ length sh3.now)
+        × (length coeffs.old ≡ num_channels * 15)
+    }
+    ensures len { length coeffs.new ≡ length coeffs.old }
+    ensures b1 {
+        (q : ℕ) → q < num_channels → (k : ℕ) → k < 3 →
+            canonicalize (specs.lane_f64 coeffs.new (q * 15 + k))
+            ≡ specs.sh_row_f64 sh1.now 0 coeffs.old (q * 15) 3 k
+    }
+    ensures b2 {
+        (q : ℕ) → q < num_channels → (k : ℕ) → k < 5 →
+            canonicalize (specs.lane_f64 coeffs.new (q * 15 + 3 + k))
+            ≡ specs.sh_row_f64 sh2.now 0 coeffs.old (q * 15 + 3) 5 k
+    }
+    ensures b3 {
+        (q : ℕ) → q < num_channels → (k : ℕ) → k < 7 →
+            canonicalize (specs.lane_f64 coeffs.new (q * 15 + 8 + k))
+            ≡ specs.sh_row_f64 sh3.now 0 coeffs.old (q * 15 + 8) 7 k
+    }
+{
+    let mut ch: usize = 0;
+    while ch < num_channels {
+        let base = ch * 15;
+        apply_sh_b1_inplace_opt(sh1, coeffs, base);
+        apply_sh_b2_inplace_opt(sh2, coeffs, base + 3);
+        apply_sh_b3_inplace_opt(sh3, coeffs, base + 8);
+        ch += 1;
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn test_opt_eq_base_parity()
+    panics_only_if { ⊤ }
+{
+    let sh1: [f64; 9] = [0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+    let mut c_base: [f64; 3] = [1.5, -2.25, 0.75];
+    let mut scratch: [f64; 3] = [0.0; 3];
+    let mut c_opt: [f64; 3] = [1.5, -2.25, 0.75];
+    supersplat_base::apply_band_inplace_base(&sh1, &mut c_base, &mut scratch, 0, 3);
+    apply_sh_b1_inplace_opt(&sh1, &mut c_opt, 0);
+    assert_eq!(c_base[0].to_bits(), c_opt[0].to_bits());
+    assert_eq!(c_base[1].to_bits(), c_opt[1].to_bits());
+    assert_eq!(c_base[2].to_bits(), c_opt[2].to_bits());
+}

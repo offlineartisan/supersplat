@@ -1,0 +1,106 @@
+{
+  "module": "../../test/.build/src/sh-utils.js",
+  "rounds": 25,
+  "warmup": 5,
+  "results": [
+    {
+      "label": "band1_100k",
+      "band": 1,
+      "coeffs": 3,
+      "splats": 100000,
+      "calls": 300000,
+      "median_ms": 12.047,
+      "min_ms": 9.989,
+      "max_ms": 51.365,
+      "sink": 13554.7937
+    },
+    {
+      "label": "band1_500k",
+      "band": 1,
+      "coeffs": 3,
+      "splats": 500000,
+      "calls": 1500000,
+      "median_ms": 67.079,
+      "min_ms": 44.737,
+      "max_ms": 1245.844,
+      "sink": 721529.7753
+    },
+    {
+      "label": "band2_100k",
+      "band": 2,
+      "coeffs": 8,
+      "splats": 100000,
+      "calls": 300000,
+      "median_ms": 19.854,
+      "min_ms": 17.118,
+      "max_ms": 218.525,
+      "sink": -33691.8687
+    },
+    {
+      "label": "band2_500k",
+      "band": 2,
+      "coeffs": 8,
+      "splats": 500000,
+      "calls": 1500000,
+      "median_ms": 122.455,
+      "min_ms": 90.376,
+      "max_ms": 716.831,
+      "sink": 42455.66
+    },
+    {
+      "label": "band3_100k",
+      "band": 3,
+      "coeffs": 15,
+      "splats": 100000,
+      "calls": 300000,
+      "median_ms": 80.544,
+      "min_ms": 38.762,
+      "max_ms": 140.588,
+      "sink": 50294.6848
+    },
+    {
+      "label": "band3_500k",
+      "band": 3,
+      "coeffs": 15,
+      "splats": 500000,
+      "calls": 1500000,
+      "median_ms": 362.327,
+      "min_ms": 187.601,
+      "max_ms": 1822.47,
+      "sink": -462326.0355
+    },
+    {
+      "label": "band3_1000k",
+      "band": 3,
+      "coeffs": 15,
+      "splats": 1000000,
+      "calls": 3000000,
+      "median_ms": 489.894,
+      "min_ms": 329.116,
+      "max_ms": 1386.147,
+      "sink": -705193.9443
+    },
+    {
+      "label": "band4_100k",
+      "band": 4,
+      "coeffs": 24,
+      "splats": 100000,
+      "calls": 300000,
+      "median_ms": 86.365,
+      "min_ms": 63.584,
+      "max_ms": 172.316,
+      "sink": 25023.5758
+    },
+    {
+      "label": "band4_500k",
+      "band": 4,
+      "coeffs": 24,
+      "splats": 500000,
+      "calls": 1500000,
+      "median_ms": 741.219,
+      "min_ms": 323.795,
+      "max_ms": 2791.906,
+      "sink": 241069.3471
+    }
+  ]
+}

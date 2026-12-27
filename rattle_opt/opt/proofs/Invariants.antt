@@ -1,0 +1,28 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.supersplat_opt.crate.given use apply_sh_b123_batch_opt-given
+from Rattle.supersplat_opt.specs use lane_f64, sh_row_f64
+from RattleIeee.Float use canonicalize
+from native.List use length
+from std.Path use ◌≡◌
+
+abbrev pub apply_sh_b123_batch_opt {𝓁} : apply_sh_b123_batch_opt-given {𝓁, _}
+apply_sh_b123_batch_opt = record {
+  loop-ch = λ now.
+    (now.ch ≤ now.num_channels)
+    × (length now.coeffs.old ≡ length now.args.coeffs.old)
+    × ((q : ℕ) → now.ch ≤ q → q < now.num_channels → (k : ℕ) → k < 15 →
+        lane_f64 now.coeffs.old (q * 15 + k) ≡ lane_f64 now.args.coeffs.old (q * 15 + k))
+    × ((q : ℕ) → q < now.ch → (k : ℕ) → k < 3 →
+        canonicalize (lane_f64 now.coeffs.old (q * 15 + k))
+        ≡ sh_row_f64 now.sh1.now 0 now.args.coeffs.old (q * 15) 3 k)
+    × ((q : ℕ) → q < now.ch → (k : ℕ) → k < 5 →
+        canonicalize (lane_f64 now.coeffs.old (q * 15 + 3 + k))
+        ≡ sh_row_f64 now.sh2.now 0 now.args.coeffs.old (q * 15 + 3) 5 k)
+    × ((q : ℕ) → q < now.ch → (k : ℕ) → k < 7 →
+        canonicalize (lane_f64 now.coeffs.old (q * 15 + 8 + k))
+        ≡ sh_row_f64 now.sh3.now 0 now.args.coeffs.old (q * 15 + 8) 7 k);
+  loop-ch-measure = λ now. now.num_channels - now.ch;
+}

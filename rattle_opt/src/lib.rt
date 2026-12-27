@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: MIT
+#![targets("x86_64-linux")]
+#![total]
+
+//! C ABI bridge (`supersplat_bridge`) exporting paired `base` and `opt`
+//! SH rotation kernels for direct native parity verification.
+
+use supersplat_base::{apply_band_inplace_base, apply_band_out_base};
+use supersplat_opt::{
+    apply_sh_b123_batch_opt, apply_sh_b1_inplace_opt, apply_sh_b2_inplace_opt,
+    apply_sh_b3_inplace_opt, apply_sh_b4_inplace_opt,
+};
+
+#[unsafe(no_mangle)]
+pub extern "C" fn supersplat_apply_band_out_base(
+    src: &[f64],
+    mat: &[f64],
+    dst: &mut [f64],
+    s_off: usize,
+    n: usize,
+)
+    requires {
+        (s_off + n ≤ length src.now)
+        × (s_off + n ≤ length dst.old)
+        × (n * n ≤ length mat.now)
+    }
+    ensures { length dst.new ≡ length dst.old }
+{
+    apply_band_out_base(src, mat, dst, s_off, n);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn supersplat_apply_band_inplace_base(
+    mat: &[f64],
+    dst: &mut [f64],
+    scratch: &mut [f64],
+    s_off: usize,
+    n: usize,
+)
+    requires {
+        (s_off + n ≤ length dst.old)
+        × (n ≤ length scratch.old)
+        × (n * n ≤ length mat.now)
+    }
+    ensures { length dst.new ≡ length dst.old }
+{
+    apply_band_inplace_base(mat, dst, scratch, s_off, n);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn supersplat_apply_b1_inplace_opt(sh1: &[f64], coeffs: &mut [f64], off: usize)
+    requires { (9 ≤ length sh1.now) × (off + 3 ≤ length coeffs.old) }
+    ensures { length coeffs.new ≡ length coeffs.old }
+{
+    apply_sh_b1_inplace_opt(sh1, coeffs, off);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn supersplat_apply_b2_inplace_opt(sh2: &[f64], coeffs: &mut [f64], off: usize)
+    requires { (25 ≤ length sh2.now) × (off + 5 ≤ length coeffs.old) }
+    ensures { length coeffs.new ≡ length coeffs.old }
+{
+    apply_sh_b2_inplace_opt(sh2, coeffs, off);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn supersplat_apply_b3_inplace_opt(sh3: &[f64], coeffs: &mut [f64], off: usize)
+    requires { (49 ≤ length sh3.now) × (off + 7 ≤ length coeffs.old) }
+    ensures { length coeffs.new ≡ length coeffs.old }
+{
+    apply_sh_b3_inplace_opt(sh3, coeffs, off);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn supersplat_apply_b4_inplace_opt(sh4: &[f64], coeffs: &mut [f64], off: usize)
+    requires { (81 ≤ length sh4.now) × (off + 9 ≤ length coeffs.old) }
+    ensures { length coeffs.new ≡ length coeffs.old }
+{
+    apply_sh_b4_inplace_opt(sh4, coeffs, off);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn supersplat_apply_b123_batch_opt(
+    sh1: &[f64],
+    sh2: &[f64],
+    sh3: &[f64],
+    coeffs: &mut [f64],
+    num_channels: usize,
+)
+    requires {
+        (9 ≤ length sh1.now)
+        × (25 ≤ length sh2.now)
+        × (49 ≤ length sh3.now)
+        × (length coeffs.old ≡ num_channels * 15)
+    }
+    ensures { length coeffs.new ≡ length coeffs.old }
+{
+    apply_sh_b123_batch_opt(sh1, sh2, sh3, coeffs, num_channels);
+}

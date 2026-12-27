@@ -1,0 +1,29 @@
+load("@rattle//bazel:rules.bzl", "rattle_exports", "rattle_join", "rattle_library")
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+
+rattle_library(
+    name = "supersplat_bridge",
+    deps = [
+        "//base:supersplat_base",
+        "//opt:supersplat_opt",
+        "@rattle//library/std",
+    ],
+)
+
+rattle_exports(name = "exports", crate = ":supersplat_bridge")
+
+cc_binary(
+    name = "image",
+    linkshared = True,
+    linkopts = ["-fuse-ld=bfd"],
+    tags = ["manual"],
+    deps = [":exports"],
+)
+
+rattle_join(
+    name = "libsupersplat_rattle.so",
+    crate = ":supersplat_bridge",
+    image = ":image",
+    o3 = True,
+    whole_program = True,
+)

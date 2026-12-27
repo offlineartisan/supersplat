@@ -1,0 +1,28 @@
+-- Exact IEEE-754 binary64 left-to-right sequential dot-product specs for
+-- playcanvas/supersplat SHRotation.apply (Regime B, 0 ULP).
+-- Reuses Rattle.dsp_core.specs.Dot (fir_mac64, dot_seq64) and Lanes (lane_f64, zero64).
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌
+pub from Rattle.dsp_core.specs.Dot use dot_seq64, fir_mac64
+pub from Rattle.dsp_core.specs.Lanes use clane_f64, lane_f64, zero64
+from RattleIeee.Convert use rounded
+from RattleIeee.Float use Float, binary64, canonicalize
+from std.List use List
+
+-- Sequential binary64 dot product at arbitrary offsets, matching JS:
+--   let sum = 0;
+--   for (let i = 0; i < n; i++) sum += a[a_off + i] * b[b_off + i];
+abbrev pub dot_off64 : List Float → ℕ → List Float → ℕ → ℕ → Float
+dot_off64 _ _ _ _ zero = zero64
+dot_off64 a a_off b b_off (suc k) =
+    fir_mac64 (dot_off64 a a_off b b_off k) (lane_f64 a (a_off + k)) (lane_f64 b (b_off + k))
+
+-- SH band row dot product over f64 coefficients against a flat row-major matrix.
+-- Row r of an n x n matrix starts at m_off + r * n.
+abbrev pub sh_row_f64 : List Float → ℕ → List Float → ℕ → ℕ → ℕ → Float
+sh_row_f64 mat m_off src s_off n r =
+    dot_off64 src s_off mat (m_off + r * n) n
+
+-- Widened f32 -> f64 lane read for Float32Array callers (src/splat-serialize.ts).
+abbrev pub wlane_f32 : List Float → ℕ → Float
+wlane_f32 xs i = rounded binary64 (lane_f64 xs i)

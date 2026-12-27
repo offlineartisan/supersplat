@@ -1,0 +1,773 @@
+from RattleGenerated.Prelude use ThisTarget, inl, inr, length, ◌⊎◌, ◌≢◌
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌<◌, ◌≤◌
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, at_set_other, at_set_same
+from Rattle.dsp_core.specs.Lemmas.Canon use canon, canon-idem
+from Rattle.dsp_core.specs.Lemmas.DotAlgebra use dot_seq64_step
+from Rattle.dsp_core.specs.Lemmas.WignerSh use
+    wigner_rx90_b1_norm_q, wigner_rx90_b2_norm_q, wigner_rx90_b3_norm_q
+from Rattle.supersplat_opt.crate.needs use
+    apply_sh_b123_batch_opt-loop-ch-preserved-goal,
+    apply_sh_b1_inplace_opt-returns-clause-vals-goal,
+    apply_sh_b2_inplace_opt-returns-clause-vals-goal,
+    apply_sh_b3_inplace_opt-returns-clause-vals-goal,
+    apply_sh_b4_inplace_opt-in_bounds-coeffs-14-goal,
+    apply_sh_b4_inplace_opt-in_bounds-coeffs-15-goal,
+    apply_sh_b4_inplace_opt-in_bounds-coeffs-16-goal,
+    apply_sh_b4_inplace_opt-in_bounds-coeffs-17-goal,
+    apply_sh_b4_inplace_opt-returns-clause-vals-goal
+from Rattle.supersplat_opt.specs use dot_off64, fir_mac64, lane_f64, sh_row_f64, zero64
+from RattleIeee.Float use Float, canonicalize
+from native.List use elements, get_elem?, get_elem?-eq-get_or, get_or, lengths, set
+from reals.Rational.Rat use ℚ, ◌*◌ as ◌*ℚ◌, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌, 𝟘, 𝟙
+from std.List use List
+from std.Option use some
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+-- Re-exported sanity theorems witnessing reuse of dsp_core WignerSh orthogonality.
+pub sh_b1_rx90_unit_q :
+    (t0 t1 t2 : ℚ)
+    → let p0 = t1 in
+      let p1 = 𝟘 -ℚ t0 in
+      let p2 = t2 in
+      p0 *ℚ p0 +ℚ p1 *ℚ p1 +ℚ p2 *ℚ p2 ≡ t0 *ℚ t0 +ℚ t1 *ℚ t1 +ℚ t2 *ℚ t2
+sh_b1_rx90_unit_q = wigner_rx90_b1_norm_q
+
+pub sh_b2_rx90_unit_q :
+    (a h05 t0 t1 t2 t3 t4 : ℚ)
+    → h05 *ℚ h05 +ℚ a *ℚ a ≡ 𝟙
+    → let p0 = t3 in
+      let p1 = 𝟘 -ℚ t1 in
+      let p2 = (𝟘 -ℚ h05) *ℚ t2 -ℚ a *ℚ t4 in
+      let p3 = 𝟘 -ℚ t0 in
+      let p4 = (𝟘 -ℚ a) *ℚ t2 +ℚ h05 *ℚ t4 in
+      p0 *ℚ p0 +ℚ p1 *ℚ p1 +ℚ p2 *ℚ p2 +ℚ p3 *ℚ p3 +ℚ p4 *ℚ p4
+      ≡ t0 *ℚ t0 +ℚ t1 *ℚ t1 +ℚ t2 *ℚ t2 +ℚ t3 *ℚ t3 +ℚ t4 *ℚ t4
+sh_b2_rx90_unit_q = wigner_rx90_b2_norm_q
+
+pub sh_b3_rx90_unit_q :
+    (a b c q25 s0 s1 s2 s3 s4 s5 s6 : ℚ)
+    → a *ℚ a +ℚ b *ℚ b ≡ 𝟙 → q25 *ℚ q25 +ℚ c *ℚ c ≡ 𝟙
+    → let p0 = (𝟘 -ℚ a) *ℚ s3 +ℚ b *ℚ s5 in
+      let p1 = 𝟘 -ℚ s1 in
+      let p2 = (𝟘 -ℚ b) *ℚ s3 -ℚ a *ℚ s5 in
+      let p3 = a *ℚ s0 +ℚ b *ℚ s2 in
+      let p4 = (𝟘 -ℚ q25) *ℚ s4 -ℚ c *ℚ s6 in
+      let p5 = (𝟘 -ℚ b) *ℚ s0 +ℚ a *ℚ s2 in
+      let p6 = (𝟘 -ℚ c) *ℚ s4 +ℚ q25 *ℚ s6 in
+      p0 *ℚ p0 +ℚ p1 *ℚ p1 +ℚ p2 *ℚ p2 +ℚ p3 *ℚ p3 +ℚ p4 *ℚ p4 +ℚ p5 *ℚ p5 +ℚ p6 *ℚ p6
+      ≡ s0 *ℚ s0 +ℚ s1 *ℚ s1 +ℚ s2 *ℚ s2 +ℚ s3 *ℚ s3 +ℚ s4 *ℚ s4 +ℚ s5 *ℚ s5 +ℚ s6 *ℚ s6
+sh_b3_rx90_unit_q = wigner_rx90_b3_norm_q
+
+pub lane_from_some :
+    (xs : List Float) (i j : ℕ) (v : Float)
+    → i ≡ j → get_elem? xs j ≡ some v → lane_f64 xs i ≡ v
+lane_from_some xs i j v hij h = grind (hij, h, get_elem?-eq-get_or, at_bound)
+
+pub lane_set_same :
+    (xs : List Float) (i j : ℕ) (v : Float)
+    → i < length xs → i ≡ j → lane_f64 (set xs i v) j ≡ v
+lane_set_same xs i j v hi hij = grind only (hi, hij, elements, lengths, at_set_same)
+
+pub lane_set_other :
+    (xs : List Float) (i j : ℕ) (v : Float)
+    → i ≢ j → lane_f64 (set xs i v) j ≡ lane_f64 xs j
+lane_set_other xs i j v hne = grind only (hne, elements, lengths, at_set_other)
+
+pub dot_off64_step :
+    (a : List Float) (a_off : ℕ) (b : List Float) (b_off k : ℕ)
+    → dot_off64 a a_off b b_off (k + 1)
+      ≡ fir_mac64 (dot_off64 a a_off b b_off k) (lane_f64 a (a_off + k)) (lane_f64 b (b_off + k))
+dot_off64_step a a_off b b_off k =
+    let next : k + 1 ≡ suc k = omega in
+    ap (dot_off64 a a_off b b_off) next
+
+pub dot_off64_congr :
+    (a1 : List Float) (o1 : ℕ) (a2 : List Float) (o2 : ℕ)
+    (b : List Float) (bo n : ℕ)
+    → ((k : ℕ) → k < n → lane_f64 a1 (o1 + k) ≡ lane_f64 a2 (o2 + k))
+    → dot_off64 a1 o1 b bo n ≡ dot_off64 a2 o2 b bo n
+dot_off64_congr a1 o1 a2 o2 b bo zero _ = refl
+dot_off64_congr a1 o1 a2 o2 b bo (suc k) eq =
+    let ih = dot_off64_congr a1 o1 a2 o2 b bo k (λ j hj. eq j omega) in
+    let ek = eq k omega in
+    grind (ih, ek)
+
+pub finish_row3 :
+    (s0 s1 s2 m0 m1 m2 r : Float)
+    (c m : List Float) (off mo : ℕ)
+    → canonicalize r ≡ fir_mac64 (fir_mac64 (fir_mac64 zero64 s0 m0) s1 m1) s2 m2
+    → lane_f64 c (off + 0) ≡ s0 → lane_f64 c (off + 1) ≡ s1 → lane_f64 c (off + 2) ≡ s2
+    → lane_f64 m (mo + 0) ≡ m0 → lane_f64 m (mo + 1) ≡ m1 → lane_f64 m (mo + 2) ≡ m2
+    → canonicalize r ≡ dot_off64 c off m mo 3
+finish_row3 s0 s1 s2 m0 m1 m2 r c m off mo hr hs0 hs1 hs2 hm0 hm1 hm2 =
+    hr ∙ (λ t. fir_mac64 (fir_mac64 (fir_mac64 zero64 (sym hs0 t) (sym hm0 t)) (sym hs1 t) (sym hm1 t)) (sym hs2 t) (sym hm2 t))
+
+pub finish_row5 :
+    (s0 s1 s2 s3 s4 m0 m1 m2 m3 m4 r : Float)
+    (c m : List Float) (off mo : ℕ)
+    → canonicalize r ≡ fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 zero64 s0 m0) s1 m1) s2 m2) s3 m3) s4 m4
+    → lane_f64 c (off + 0) ≡ s0 → lane_f64 c (off + 1) ≡ s1 → lane_f64 c (off + 2) ≡ s2
+    → lane_f64 c (off + 3) ≡ s3 → lane_f64 c (off + 4) ≡ s4
+    → lane_f64 m (mo + 0) ≡ m0 → lane_f64 m (mo + 1) ≡ m1 → lane_f64 m (mo + 2) ≡ m2
+    → lane_f64 m (mo + 3) ≡ m3 → lane_f64 m (mo + 4) ≡ m4
+    → canonicalize r ≡ dot_off64 c off m mo 5
+finish_row5 s0 s1 s2 s3 s4 m0 m1 m2 m3 m4 r c m off mo hr hs0 hs1 hs2 hs3 hs4 hm0 hm1 hm2 hm3 hm4 =
+    hr ∙ (λ t.
+        fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 zero64
+            (sym hs0 t) (sym hm0 t))
+            (sym hs1 t) (sym hm1 t))
+            (sym hs2 t) (sym hm2 t))
+            (sym hs3 t) (sym hm3 t))
+            (sym hs4 t) (sym hm4 t))
+
+pub finish_row7 :
+    (s0 s1 s2 s3 s4 s5 s6 m0 m1 m2 m3 m4 m5 m6 r : Float)
+    (c m : List Float) (off mo : ℕ)
+    → canonicalize r ≡ fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 zero64 s0 m0) s1 m1) s2 m2) s3 m3) s4 m4) s5 m5) s6 m6
+    → lane_f64 c (off + 0) ≡ s0 → lane_f64 c (off + 1) ≡ s1 → lane_f64 c (off + 2) ≡ s2
+    → lane_f64 c (off + 3) ≡ s3 → lane_f64 c (off + 4) ≡ s4 → lane_f64 c (off + 5) ≡ s5
+    → lane_f64 c (off + 6) ≡ s6
+    → lane_f64 m (mo + 0) ≡ m0 → lane_f64 m (mo + 1) ≡ m1 → lane_f64 m (mo + 2) ≡ m2
+    → lane_f64 m (mo + 3) ≡ m3 → lane_f64 m (mo + 4) ≡ m4 → lane_f64 m (mo + 5) ≡ m5
+    → lane_f64 m (mo + 6) ≡ m6
+    → canonicalize r ≡ dot_off64 c off m mo 7
+finish_row7 s0 s1 s2 s3 s4 s5 s6 m0 m1 m2 m3 m4 m5 m6 r c m off mo hr hs0 hs1 hs2 hs3 hs4 hs5 hs6 hm0 hm1 hm2 hm3 hm4 hm5 hm6 =
+    hr ∙ (λ t.
+        fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 zero64
+            (sym hs0 t) (sym hm0 t))
+            (sym hs1 t) (sym hm1 t))
+            (sym hs2 t) (sym hm2 t))
+            (sym hs3 t) (sym hm3 t))
+            (sym hs4 t) (sym hm4 t))
+            (sym hs5 t) (sym hm5 t))
+            (sym hs6 t) (sym hm6 t))
+
+pub finish_row9 :
+    (s0 s1 s2 s3 s4 s5 s6 s7 s8 m0 m1 m2 m3 m4 m5 m6 m7 m8 r : Float)
+    (c m : List Float) (off mo : ℕ)
+    → canonicalize r ≡ fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 zero64 s0 m0) s1 m1) s2 m2) s3 m3) s4 m4) s5 m5) s6 m6) s7 m7) s8 m8
+    → lane_f64 c (off + 0) ≡ s0 → lane_f64 c (off + 1) ≡ s1 → lane_f64 c (off + 2) ≡ s2
+    → lane_f64 c (off + 3) ≡ s3 → lane_f64 c (off + 4) ≡ s4 → lane_f64 c (off + 5) ≡ s5
+    → lane_f64 c (off + 6) ≡ s6 → lane_f64 c (off + 7) ≡ s7 → lane_f64 c (off + 8) ≡ s8
+    → lane_f64 m (mo + 0) ≡ m0 → lane_f64 m (mo + 1) ≡ m1 → lane_f64 m (mo + 2) ≡ m2
+    → lane_f64 m (mo + 3) ≡ m3 → lane_f64 m (mo + 4) ≡ m4 → lane_f64 m (mo + 5) ≡ m5
+    → lane_f64 m (mo + 6) ≡ m6 → lane_f64 m (mo + 7) ≡ m7 → lane_f64 m (mo + 8) ≡ m8
+    → canonicalize r ≡ dot_off64 c off m mo 9
+finish_row9 s0 s1 s2 s3 s4 s5 s6 s7 s8 m0 m1 m2 m3 m4 m5 m6 m7 m8 r c m off mo hr hs0 hs1 hs2 hs3 hs4 hs5 hs6 hs7 hs8 hm0 hm1 hm2 hm3 hm4 hm5 hm6 hm7 hm8 =
+    hr ∙ (λ t.
+        fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 (fir_mac64 zero64
+            (sym hs0 t) (sym hm0 t))
+            (sym hs1 t) (sym hm1 t))
+            (sym hs2 t) (sym hm2 t))
+            (sym hs3 t) (sym hm3 t))
+            (sym hs4 t) (sym hm4 t))
+            (sym hs5 t) (sym hm5 t))
+            (sym hs6 t) (sym hm6 t))
+            (sym hs7 t) (sym hm7 t))
+            (sym hs8 t) (sym hm8 t))
+
+pub ruleset default_tactic = (
+    auto,
+    canon,
+    canon-idem,
+    dot_off64_step,
+    dot_seq64_step,
+    get_elem?-eq-get_or,
+    elements,
+    lengths,
+    at_set_same,
+    at_set_other,
+)
+
+pub apply_sh_b1_inplace_opt-returns-clause-vals {𝓁} : apply_sh_b1_inplace_opt-returns-clause-vals-goal {𝓁}
+apply_sh_b1_inplace_opt-returns-clause-vals known k hk =
+    let off = known.args.off in
+    let c0 = known.args.coeffs.old in
+    let m = known.args.sh1.now in
+    let r0 = known.dot3_seq64_opt-coeffs.result in
+    let r1 = known.dot3_seq64_opt-coeffs-2.result in
+    let r2 = known.dot3_seq64_opt-coeffs-3.result in
+    let hs0 = lane_from_some c0 (off + 0) off known.element-coeffs.value omega known.element-coeffs.is in
+    let hs1 = lane_from_some c0 (off + 1) (off + 1) known.element-coeffs-2.value refl known.element-coeffs-2.is in
+    let hs2 = lane_from_some c0 (off + 2) (off + 2) known.element-coeffs-3.value refl known.element-coeffs-3.is in
+    let c1 = set c0 off r0 in
+    let c2 = set c1 (off + 1) r1 in
+    let cases : (k ≡ 0) ⊎ (k ≡ 1) ⊎ (k ≡ 2) = omega in
+    elim cases
+        [ inl ek ↦
+            let w2 = lane_set_other c2 (off + 2) (off + k) r2 omega in
+            let w1 = lane_set_other c1 (off + 1) (off + k) r1 omega in
+            let w0 = lane_set_same c0 off (off + k) r0 omega omega in
+            ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize (w2 ∙ w1 ∙ w0)
+            ∙ finish_row3 _ _ _ _ _ _ r0 c0 m off (0 + k * 3)
+                known.dot3_seq64_opt-coeffs.ensures.value hs0 hs1 hs2
+                (lane_from_some m (0 + k * 3 + 0) 0 _ omega known.element-sh1.is)
+                (lane_from_some m (0 + k * 3 + 1) 1 _ omega known.element-sh1-2.is)
+                (lane_from_some m (0 + k * 3 + 2) 2 _ omega known.element-sh1-3.is)
+        | inr rest ↦ elim rest
+            [ inl ek ↦
+                let w2 = lane_set_other c2 (off + 2) (off + k) r2 omega in
+                let w1 = lane_set_same c1 (off + 1) (off + k) r1 (grind only (lengths, known.requires)) omega in
+                ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize (w2 ∙ w1)
+                ∙ finish_row3 _ _ _ _ _ _ r1 c0 m off (0 + k * 3)
+                    known.dot3_seq64_opt-coeffs-2.ensures.value hs0 hs1 hs2
+                    (lane_from_some m (0 + k * 3 + 0) 3 _ omega known.element-sh1-4.is)
+                    (lane_from_some m (0 + k * 3 + 1) 4 _ omega known.element-sh1-5.is)
+                    (lane_from_some m (0 + k * 3 + 2) 5 _ omega known.element-sh1-6.is)
+            | inr ek ↦
+                let w2 = lane_set_same c2 (off + 2) (off + k) r2 (grind only (lengths, known.requires)) omega in
+                ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w2
+                ∙ finish_row3 _ _ _ _ _ _ r2 c0 m off (0 + k * 3)
+                    known.dot3_seq64_opt-coeffs-3.ensures.value hs0 hs1 hs2
+                    (lane_from_some m (0 + k * 3 + 0) 6 _ omega known.element-sh1-7.is)
+                    (lane_from_some m (0 + k * 3 + 1) 7 _ omega known.element-sh1-8.is)
+                    (lane_from_some m (0 + k * 3 + 2) 8 _ omega known.element-sh1-9.is) ] ]
+
+pub apply_sh_b2_inplace_opt-returns-clause-vals {𝓁} : apply_sh_b2_inplace_opt-returns-clause-vals-goal {𝓁}
+apply_sh_b2_inplace_opt-returns-clause-vals known k hk =
+    let off = known.args.off in
+    let c0 = known.args.coeffs.old in
+    let m = known.args.sh2.now in
+    let r0 = known.dot5_seq64_opt-coeffs.result in
+    let r1 = known.dot5_seq64_opt-coeffs-2.result in
+    let r2 = known.dot5_seq64_opt-coeffs-3.result in
+    let r3 = known.dot5_seq64_opt-coeffs-4.result in
+    let r4 = known.dot5_seq64_opt-coeffs-5.result in
+    let hs0 = lane_from_some c0 (off + 0) off known.element-coeffs.value omega known.element-coeffs.is in
+    let hs1 = lane_from_some c0 (off + 1) (off + 1) known.element-coeffs-2.value refl known.element-coeffs-2.is in
+    let hs2 = lane_from_some c0 (off + 2) (off + 2) known.element-coeffs-3.value refl known.element-coeffs-3.is in
+    let hs3 = lane_from_some c0 (off + 3) (off + 3) known.element-coeffs-4.value refl known.element-coeffs-4.is in
+    let hs4 = lane_from_some c0 (off + 4) (off + 4) known.element-coeffs-5.value refl known.element-coeffs-5.is in
+    let c1 = set c0 off r0 in
+    let c2 = set c1 (off + 1) r1 in
+    let c3 = set c2 (off + 2) r2 in
+    let c4 = set c3 (off + 3) r3 in
+    let hl = λ (xs : List Float) (h : length xs ≡ length c0). let r : off + 5 ≤ length xs = grind only (h, known.requires) in r in
+    let l1 : length c1 ≡ length c0 = grind only (lengths) in
+    let l2 : length c2 ≡ length c0 = grind only (lengths, l1) in
+    let l3 : length c3 ≡ length c0 = grind only (lengths, l2) in
+    let l4 : length c4 ≡ length c0 = grind only (lengths, l3) in
+    let cases : (k ≡ 0) ⊎ (k ≡ 1) ⊎ (k ≡ 2) ⊎ (k ≡ 3) ⊎ (k ≡ 4) = omega in
+    elim cases
+        [ inl ek ↦
+            let w = lane_set_other c4 (off + 4) (off + k) r4 omega
+                  ∙ lane_set_other c3 (off + 3) (off + k) r3 omega
+                  ∙ lane_set_other c2 (off + 2) (off + k) r2 omega
+                  ∙ lane_set_other c1 (off + 1) (off + k) r1 omega
+                  ∙ lane_set_same c0 off (off + k) r0 omega omega in
+            ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+            ∙ finish_row5 _ _ _ _ _ _ _ _ _ _ r0 c0 m off (0 + k * 5)
+                known.dot5_seq64_opt-coeffs.ensures.value hs0 hs1 hs2 hs3 hs4
+                (lane_from_some m (0 + k * 5 + 0) 0 _ omega known.element-sh2.is)
+                (lane_from_some m (0 + k * 5 + 1) 1 _ omega known.element-sh2-2.is)
+                (lane_from_some m (0 + k * 5 + 2) 2 _ omega known.element-sh2-3.is)
+                (lane_from_some m (0 + k * 5 + 3) 3 _ omega known.element-sh2-4.is)
+                (lane_from_some m (0 + k * 5 + 4) 4 _ omega known.element-sh2-5.is)
+        | inr s1 ↦ elim s1
+            [ inl ek ↦
+                let w = lane_set_other c4 (off + 4) (off + k) r4 omega
+                      ∙ lane_set_other c3 (off + 3) (off + k) r3 omega
+                      ∙ lane_set_other c2 (off + 2) (off + k) r2 omega
+                      ∙ lane_set_same c1 (off + 1) (off + k) r1 (omega (hl c1 l1)) omega in
+                ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+                ∙ finish_row5 _ _ _ _ _ _ _ _ _ _ r1 c0 m off (0 + k * 5)
+                    known.dot5_seq64_opt-coeffs-2.ensures.value hs0 hs1 hs2 hs3 hs4
+                    (lane_from_some m (0 + k * 5 + 0) 5 _ omega known.element-sh2-6.is)
+                    (lane_from_some m (0 + k * 5 + 1) 6 _ omega known.element-sh2-7.is)
+                    (lane_from_some m (0 + k * 5 + 2) 7 _ omega known.element-sh2-8.is)
+                    (lane_from_some m (0 + k * 5 + 3) 8 _ omega known.element-sh2-9.is)
+                    (lane_from_some m (0 + k * 5 + 4) 9 _ omega known.element-sh2-10.is)
+            | inr s2 ↦ elim s2
+                [ inl ek ↦
+                    let w = lane_set_other c4 (off + 4) (off + k) r4 omega
+                          ∙ lane_set_other c3 (off + 3) (off + k) r3 omega
+                          ∙ lane_set_same c2 (off + 2) (off + k) r2 (omega (hl c2 l2)) omega in
+                    ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+                    ∙ finish_row5 _ _ _ _ _ _ _ _ _ _ r2 c0 m off (0 + k * 5)
+                        known.dot5_seq64_opt-coeffs-3.ensures.value hs0 hs1 hs2 hs3 hs4
+                        (lane_from_some m (0 + k * 5 + 0) 10 _ omega known.element-sh2-11.is)
+                        (lane_from_some m (0 + k * 5 + 1) 11 _ omega known.element-sh2-12.is)
+                        (lane_from_some m (0 + k * 5 + 2) 12 _ omega known.element-sh2-13.is)
+                        (lane_from_some m (0 + k * 5 + 3) 13 _ omega known.element-sh2-14.is)
+                        (lane_from_some m (0 + k * 5 + 4) 14 _ omega known.element-sh2-15.is)
+                | inr s3 ↦ elim s3
+                    [ inl ek ↦
+                        let w = lane_set_other c4 (off + 4) (off + k) r4 omega
+                              ∙ lane_set_same c3 (off + 3) (off + k) r3 (omega (hl c3 l3)) omega in
+                        ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+                        ∙ finish_row5 _ _ _ _ _ _ _ _ _ _ r3 c0 m off (0 + k * 5)
+                            known.dot5_seq64_opt-coeffs-4.ensures.value hs0 hs1 hs2 hs3 hs4
+                            (lane_from_some m (0 + k * 5 + 0) 15 _ omega known.element-sh2-16.is)
+                            (lane_from_some m (0 + k * 5 + 1) 16 _ omega known.element-sh2-17.is)
+                            (lane_from_some m (0 + k * 5 + 2) 17 _ omega known.element-sh2-18.is)
+                            (lane_from_some m (0 + k * 5 + 3) 18 _ omega known.element-sh2-19.is)
+                            (lane_from_some m (0 + k * 5 + 4) 19 _ omega known.element-sh2-20.is)
+                    | inr ek ↦
+                        let w = lane_set_same c4 (off + 4) (off + k) r4 (omega (hl c4 l4)) omega in
+                        ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+                        ∙ finish_row5 _ _ _ _ _ _ _ _ _ _ r4 c0 m off (0 + k * 5)
+                            known.dot5_seq64_opt-coeffs-5.ensures.value hs0 hs1 hs2 hs3 hs4
+                            (lane_from_some m (0 + k * 5 + 0) 20 _ omega known.element-sh2-21.is)
+                            (lane_from_some m (0 + k * 5 + 1) 21 _ omega known.element-sh2-22.is)
+                            (lane_from_some m (0 + k * 5 + 2) 22 _ omega known.element-sh2-23.is)
+                            (lane_from_some m (0 + k * 5 + 3) 23 _ omega known.element-sh2-24.is)
+                            (lane_from_some m (0 + k * 5 + 4) 24 _ omega known.element-sh2-25.is) ] ] ] ]
+
+pub apply_sh_b3_inplace_opt-returns-clause-vals {𝓁} : apply_sh_b3_inplace_opt-returns-clause-vals-goal {𝓁}
+apply_sh_b3_inplace_opt-returns-clause-vals known k hk =
+    let off = known.args.off in
+    let c0 = known.args.coeffs.old in
+    let m = known.args.sh3.now in
+    let r0 = known.dot7_seq64_opt-coeffs.result in
+    let r1 = known.dot7_seq64_opt-coeffs-2.result in
+    let r2 = known.dot7_seq64_opt-coeffs-3.result in
+    let r3 = known.dot7_seq64_opt-coeffs-4.result in
+    let r4 = known.dot7_seq64_opt-coeffs-5.result in
+    let r5 = known.dot7_seq64_opt-coeffs-6.result in
+    let r6 = known.dot7_seq64_opt-coeffs-7.result in
+    let hs0 = lane_from_some c0 (off + 0) off known.element-coeffs.value omega known.element-coeffs.is in
+    let hs1 = lane_from_some c0 (off + 1) (off + 1) known.element-coeffs-2.value refl known.element-coeffs-2.is in
+    let hs2 = lane_from_some c0 (off + 2) (off + 2) known.element-coeffs-3.value refl known.element-coeffs-3.is in
+    let hs3 = lane_from_some c0 (off + 3) (off + 3) known.element-coeffs-4.value refl known.element-coeffs-4.is in
+    let hs4 = lane_from_some c0 (off + 4) (off + 4) known.element-coeffs-5.value refl known.element-coeffs-5.is in
+    let hs5 = lane_from_some c0 (off + 5) (off + 5) known.element-coeffs-6.value refl known.element-coeffs-6.is in
+    let hs6 = lane_from_some c0 (off + 6) (off + 6) known.element-coeffs-7.value refl known.element-coeffs-7.is in
+    let c1 = set c0 off r0 in
+    let c2 = set c1 (off + 1) r1 in
+    let c3 = set c2 (off + 2) r2 in
+    let c4 = set c3 (off + 3) r3 in
+    let c5 = set c4 (off + 4) r4 in
+    let c6 = set c5 (off + 5) r5 in
+    let hl = λ (xs : List Float) (h : length xs ≡ length c0). let r : off + 7 ≤ length xs = grind only (h, known.requires) in r in
+    let l1 : length c1 ≡ length c0 = grind only (lengths) in
+    let l2 : length c2 ≡ length c0 = grind only (lengths, l1) in
+    let l3 : length c3 ≡ length c0 = grind only (lengths, l2) in
+    let l4 : length c4 ≡ length c0 = grind only (lengths, l3) in
+    let l5 : length c5 ≡ length c0 = grind only (lengths, l4) in
+    let l6 : length c6 ≡ length c0 = grind only (lengths, l5) in
+    let cases : (k ≡ 0) ⊎ (k ≡ 1) ⊎ (k ≡ 2) ⊎ (k ≡ 3) ⊎ (k ≡ 4) ⊎ (k ≡ 5) ⊎ (k ≡ 6) = omega in
+    elim cases
+        [ inl ek ↦
+            let w = lane_set_other c6 (off + 6) (off + k) r6 omega
+                  ∙ lane_set_other c5 (off + 5) (off + k) r5 omega
+                  ∙ lane_set_other c4 (off + 4) (off + k) r4 omega
+                  ∙ lane_set_other c3 (off + 3) (off + k) r3 omega
+                  ∙ lane_set_other c2 (off + 2) (off + k) r2 omega
+                  ∙ lane_set_other c1 (off + 1) (off + k) r1 omega
+                  ∙ lane_set_same c0 off (off + k) r0 omega omega in
+            ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+            ∙ finish_row7 _ _ _ _ _ _ _ _ _ _ _ _ _ _ r0 c0 m off (0 + k * 7)
+                known.dot7_seq64_opt-coeffs.ensures.value hs0 hs1 hs2 hs3 hs4 hs5 hs6
+                (lane_from_some m (0 + k * 7 + 0) 0 _ omega known.element-sh3.is)
+                (lane_from_some m (0 + k * 7 + 1) 1 _ omega known.element-sh3-2.is)
+                (lane_from_some m (0 + k * 7 + 2) 2 _ omega known.element-sh3-3.is)
+                (lane_from_some m (0 + k * 7 + 3) 3 _ omega known.element-sh3-4.is)
+                (lane_from_some m (0 + k * 7 + 4) 4 _ omega known.element-sh3-5.is)
+                (lane_from_some m (0 + k * 7 + 5) 5 _ omega known.element-sh3-6.is)
+                (lane_from_some m (0 + k * 7 + 6) 6 _ omega known.element-sh3-7.is)
+        | inr s1 ↦ elim s1
+            [ inl ek ↦
+                let w = lane_set_other c6 (off + 6) (off + k) r6 omega
+                      ∙ lane_set_other c5 (off + 5) (off + k) r5 omega
+                      ∙ lane_set_other c4 (off + 4) (off + k) r4 omega
+                      ∙ lane_set_other c3 (off + 3) (off + k) r3 omega
+                      ∙ lane_set_other c2 (off + 2) (off + k) r2 omega
+                      ∙ lane_set_same c1 (off + 1) (off + k) r1 (omega (hl c1 l1)) omega in
+                ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+                ∙ finish_row7 _ _ _ _ _ _ _ _ _ _ _ _ _ _ r1 c0 m off (0 + k * 7)
+                    known.dot7_seq64_opt-coeffs-2.ensures.value hs0 hs1 hs2 hs3 hs4 hs5 hs6
+                    (lane_from_some m (0 + k * 7 + 0) 7 _ omega known.element-sh3-8.is)
+                    (lane_from_some m (0 + k * 7 + 1) 8 _ omega known.element-sh3-9.is)
+                    (lane_from_some m (0 + k * 7 + 2) 9 _ omega known.element-sh3-10.is)
+                    (lane_from_some m (0 + k * 7 + 3) 10 _ omega known.element-sh3-11.is)
+                    (lane_from_some m (0 + k * 7 + 4) 11 _ omega known.element-sh3-12.is)
+                    (lane_from_some m (0 + k * 7 + 5) 12 _ omega known.element-sh3-13.is)
+                    (lane_from_some m (0 + k * 7 + 6) 13 _ omega known.element-sh3-14.is)
+            | inr s2 ↦ elim s2
+                [ inl ek ↦
+                    let w = lane_set_other c6 (off + 6) (off + k) r6 omega
+                          ∙ lane_set_other c5 (off + 5) (off + k) r5 omega
+                          ∙ lane_set_other c4 (off + 4) (off + k) r4 omega
+                          ∙ lane_set_other c3 (off + 3) (off + k) r3 omega
+                          ∙ lane_set_same c2 (off + 2) (off + k) r2 (omega (hl c2 l2)) omega in
+                    ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+                    ∙ finish_row7 _ _ _ _ _ _ _ _ _ _ _ _ _ _ r2 c0 m off (0 + k * 7)
+                        known.dot7_seq64_opt-coeffs-3.ensures.value hs0 hs1 hs2 hs3 hs4 hs5 hs6
+                        (lane_from_some m (0 + k * 7 + 0) 14 _ omega known.element-sh3-15.is)
+                        (lane_from_some m (0 + k * 7 + 1) 15 _ omega known.element-sh3-16.is)
+                        (lane_from_some m (0 + k * 7 + 2) 16 _ omega known.element-sh3-17.is)
+                        (lane_from_some m (0 + k * 7 + 3) 17 _ omega known.element-sh3-18.is)
+                        (lane_from_some m (0 + k * 7 + 4) 18 _ omega known.element-sh3-19.is)
+                        (lane_from_some m (0 + k * 7 + 5) 19 _ omega known.element-sh3-20.is)
+                        (lane_from_some m (0 + k * 7 + 6) 20 _ omega known.element-sh3-21.is)
+                | inr s3 ↦ elim s3
+                    [ inl ek ↦
+                        let w = lane_set_other c6 (off + 6) (off + k) r6 omega
+                              ∙ lane_set_other c5 (off + 5) (off + k) r5 omega
+                              ∙ lane_set_other c4 (off + 4) (off + k) r4 omega
+                              ∙ lane_set_same c3 (off + 3) (off + k) r3 (omega (hl c3 l3)) omega in
+                        ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+                        ∙ finish_row7 _ _ _ _ _ _ _ _ _ _ _ _ _ _ r3 c0 m off (0 + k * 7)
+                            known.dot7_seq64_opt-coeffs-4.ensures.value hs0 hs1 hs2 hs3 hs4 hs5 hs6
+                            (lane_from_some m (0 + k * 7 + 0) 21 _ omega known.element-sh3-22.is)
+                            (lane_from_some m (0 + k * 7 + 1) 22 _ omega known.element-sh3-23.is)
+                            (lane_from_some m (0 + k * 7 + 2) 23 _ omega known.element-sh3-24.is)
+                            (lane_from_some m (0 + k * 7 + 3) 24 _ omega known.element-sh3-25.is)
+                            (lane_from_some m (0 + k * 7 + 4) 25 _ omega known.element-sh3-26.is)
+                            (lane_from_some m (0 + k * 7 + 5) 26 _ omega known.element-sh3-27.is)
+                            (lane_from_some m (0 + k * 7 + 6) 27 _ omega known.element-sh3-28.is)
+                    | inr s4 ↦ elim s4
+                        [ inl ek ↦
+                            let w = lane_set_other c6 (off + 6) (off + k) r6 omega
+                                  ∙ lane_set_other c5 (off + 5) (off + k) r5 omega
+                                  ∙ lane_set_same c4 (off + 4) (off + k) r4 (omega (hl c4 l4)) omega in
+                            ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+                            ∙ finish_row7 _ _ _ _ _ _ _ _ _ _ _ _ _ _ r4 c0 m off (0 + k * 7)
+                                known.dot7_seq64_opt-coeffs-5.ensures.value hs0 hs1 hs2 hs3 hs4 hs5 hs6
+                                (lane_from_some m (0 + k * 7 + 0) 28 _ omega known.element-sh3-29.is)
+                                (lane_from_some m (0 + k * 7 + 1) 29 _ omega known.element-sh3-30.is)
+                                (lane_from_some m (0 + k * 7 + 2) 30 _ omega known.element-sh3-31.is)
+                                (lane_from_some m (0 + k * 7 + 3) 31 _ omega known.element-sh3-32.is)
+                                (lane_from_some m (0 + k * 7 + 4) 32 _ omega known.element-sh3-33.is)
+                                (lane_from_some m (0 + k * 7 + 5) 33 _ omega known.element-sh3-34.is)
+                                (lane_from_some m (0 + k * 7 + 6) 34 _ omega known.element-sh3-35.is)
+                        | inr s5 ↦ elim s5
+                            [ inl ek ↦
+                                let w = lane_set_other c6 (off + 6) (off + k) r6 omega
+                                      ∙ lane_set_same c5 (off + 5) (off + k) r5 (omega (hl c5 l5)) omega in
+                                ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+                                ∙ finish_row7 _ _ _ _ _ _ _ _ _ _ _ _ _ _ r5 c0 m off (0 + k * 7)
+                                    known.dot7_seq64_opt-coeffs-6.ensures.value hs0 hs1 hs2 hs3 hs4 hs5 hs6
+                                    (lane_from_some m (0 + k * 7 + 0) 35 _ omega known.element-sh3-36.is)
+                                    (lane_from_some m (0 + k * 7 + 1) 36 _ omega known.element-sh3-37.is)
+                                    (lane_from_some m (0 + k * 7 + 2) 37 _ omega known.element-sh3-38.is)
+                                    (lane_from_some m (0 + k * 7 + 3) 38 _ omega known.element-sh3-39.is)
+                                    (lane_from_some m (0 + k * 7 + 4) 39 _ omega known.element-sh3-40.is)
+                                    (lane_from_some m (0 + k * 7 + 5) 40 _ omega known.element-sh3-41.is)
+                                    (lane_from_some m (0 + k * 7 + 6) 41 _ omega known.element-sh3-42.is)
+                            | inr ek ↦
+                                let w = lane_set_same c6 (off + 6) (off + k) r6 (omega (hl c6 l6)) omega in
+                                ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+                                ∙ finish_row7 _ _ _ _ _ _ _ _ _ _ _ _ _ _ r6 c0 m off (0 + k * 7)
+                                    known.dot7_seq64_opt-coeffs-7.ensures.value hs0 hs1 hs2 hs3 hs4 hs5 hs6
+                                    (lane_from_some m (0 + k * 7 + 0) 42 _ omega known.element-sh3-43.is)
+                                    (lane_from_some m (0 + k * 7 + 1) 43 _ omega known.element-sh3-44.is)
+                                    (lane_from_some m (0 + k * 7 + 2) 44 _ omega known.element-sh3-45.is)
+                                    (lane_from_some m (0 + k * 7 + 3) 45 _ omega known.element-sh3-46.is)
+                                    (lane_from_some m (0 + k * 7 + 4) 46 _ omega known.element-sh3-47.is)
+                                    (lane_from_some m (0 + k * 7 + 5) 47 _ omega known.element-sh3-48.is)
+                                    (lane_from_some m (0 + k * 7 + 6) 48 _ omega known.element-sh3-49.is) ] ] ] ] ] ]
+
+pub apply_sh_b4_inplace_opt-in_bounds-coeffs-14 {𝓁} : apply_sh_b4_inplace_opt-in_bounds-coeffs-14-goal {𝓁}
+apply_sh_b4_inplace_opt-in_bounds-coeffs-14 known = grind only (lengths, known.requires)
+
+pub apply_sh_b4_inplace_opt-in_bounds-coeffs-15 {𝓁} : apply_sh_b4_inplace_opt-in_bounds-coeffs-15-goal {𝓁}
+apply_sh_b4_inplace_opt-in_bounds-coeffs-15 known = grind only (lengths, known.requires)
+
+pub apply_sh_b4_inplace_opt-in_bounds-coeffs-16 {𝓁} : apply_sh_b4_inplace_opt-in_bounds-coeffs-16-goal {𝓁}
+apply_sh_b4_inplace_opt-in_bounds-coeffs-16 known = grind only (lengths, known.requires)
+
+pub apply_sh_b4_inplace_opt-in_bounds-coeffs-17 {𝓁} : apply_sh_b4_inplace_opt-in_bounds-coeffs-17-goal {𝓁}
+apply_sh_b4_inplace_opt-in_bounds-coeffs-17 known = grind only (lengths, known.requires)
+
+pub apply_sh_b4_inplace_opt-returns-clause-vals {𝓁} : apply_sh_b4_inplace_opt-returns-clause-vals-goal {𝓁}
+apply_sh_b4_inplace_opt-returns-clause-vals known k hk =
+    let off = known.args.off in
+    let c0 = known.args.coeffs.old in
+    let m = known.args.sh4.now in
+    let r0 = known.dot9_seq64_opt-coeffs.result in
+    let r1 = known.dot9_seq64_opt-coeffs-2.result in
+    let r2 = known.dot9_seq64_opt-coeffs-3.result in
+    let r3 = known.dot9_seq64_opt-coeffs-4.result in
+    let r4 = known.dot9_seq64_opt-coeffs-5.result in
+    let r5 = known.dot9_seq64_opt-coeffs-6.result in
+    let r6 = known.dot9_seq64_opt-coeffs-7.result in
+    let r7 = known.dot9_seq64_opt-coeffs-8.result in
+    let r8 = known.dot9_seq64_opt-coeffs-9.result in
+    let hs0 = lane_from_some c0 (off + 0) off known.element-coeffs.value omega known.element-coeffs.is in
+    let hs1 = lane_from_some c0 (off + 1) (off + 1) known.element-coeffs-2.value refl known.element-coeffs-2.is in
+    let hs2 = lane_from_some c0 (off + 2) (off + 2) known.element-coeffs-3.value refl known.element-coeffs-3.is in
+    let hs3 = lane_from_some c0 (off + 3) (off + 3) known.element-coeffs-4.value refl known.element-coeffs-4.is in
+    let hs4 = lane_from_some c0 (off + 4) (off + 4) known.element-coeffs-5.value refl known.element-coeffs-5.is in
+    let hs5 = lane_from_some c0 (off + 5) (off + 5) known.element-coeffs-6.value refl known.element-coeffs-6.is in
+    let hs6 = lane_from_some c0 (off + 6) (off + 6) known.element-coeffs-7.value refl known.element-coeffs-7.is in
+    let hs7 = lane_from_some c0 (off + 7) (off + 7) known.element-coeffs-8.value refl known.element-coeffs-8.is in
+    let hs8 = lane_from_some c0 (off + 8) (off + 8) known.element-coeffs-9.value refl known.element-coeffs-9.is in
+    let c1 = set c0 off r0 in
+    let c2 = set c1 (off + 1) r1 in
+    let c3 = set c2 (off + 2) r2 in
+    let c4 = set c3 (off + 3) r3 in
+    let c5 = set c4 (off + 4) r4 in
+    let c6 = set c5 (off + 5) r5 in
+    let c7 = set c6 (off + 6) r6 in
+    let c8 = set c7 (off + 7) r7 in
+    let hl = λ (xs : List Float) (h : length xs ≡ length c0). let r : off + 9 ≤ length xs = grind only (h, known.requires) in r in
+    let l1 : length c1 ≡ length c0 = grind only (lengths) in
+    let l2 : length c2 ≡ length c0 = grind only (lengths, l1) in
+    let l3 : length c3 ≡ length c0 = grind only (lengths, l2) in
+    let l4 : length c4 ≡ length c0 = grind only (lengths, l3) in
+    let l5 : length c5 ≡ length c0 = grind only (lengths, l4) in
+    let l6 : length c6 ≡ length c0 = grind only (lengths, l5) in
+    let l7 : length c7 ≡ length c0 = grind only (lengths, l6) in
+    let l8 : length c8 ≡ length c0 = grind only (lengths, l7) in
+    let cases : (k ≡ 0) ⊎ (k ≡ 1) ⊎ (k ≡ 2) ⊎ (k ≡ 3) ⊎ (k ≡ 4) ⊎ (k ≡ 5) ⊎ (k ≡ 6) ⊎ (k ≡ 7) ⊎ (k ≡ 8) = omega in
+    elim cases
+        [ inl ek ↦
+            let w = lane_set_other c8 (off + 8) (off + k) r8 omega
+                  ∙ lane_set_other c7 (off + 7) (off + k) r7 omega
+                  ∙ lane_set_other c6 (off + 6) (off + k) r6 omega
+                  ∙ lane_set_other c5 (off + 5) (off + k) r5 omega
+                  ∙ lane_set_other c4 (off + 4) (off + k) r4 omega
+                  ∙ lane_set_other c3 (off + 3) (off + k) r3 omega
+                  ∙ lane_set_other c2 (off + 2) (off + k) r2 omega
+                  ∙ lane_set_other c1 (off + 1) (off + k) r1 omega
+                  ∙ lane_set_same c0 off (off + k) r0 omega omega in
+            ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+            ∙ finish_row9 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ r0 c0 m off (0 + k * 9)
+                known.dot9_seq64_opt-coeffs.ensures.value hs0 hs1 hs2 hs3 hs4 hs5 hs6 hs7 hs8
+                (lane_from_some m (0 + k * 9 + 0) 0 _ omega known.element-sh4.is)
+                (lane_from_some m (0 + k * 9 + 1) 1 _ omega known.element-sh4-2.is)
+                (lane_from_some m (0 + k * 9 + 2) 2 _ omega known.element-sh4-3.is)
+                (lane_from_some m (0 + k * 9 + 3) 3 _ omega known.element-sh4-4.is)
+                (lane_from_some m (0 + k * 9 + 4) 4 _ omega known.element-sh4-5.is)
+                (lane_from_some m (0 + k * 9 + 5) 5 _ omega known.element-sh4-6.is)
+                (lane_from_some m (0 + k * 9 + 6) 6 _ omega known.element-sh4-7.is)
+                (lane_from_some m (0 + k * 9 + 7) 7 _ omega known.element-sh4-8.is)
+                (lane_from_some m (0 + k * 9 + 8) 8 _ omega known.element-sh4-9.is)
+        | inr s1 ↦ elim s1
+            [ inl ek ↦
+                let w = lane_set_other c8 (off + 8) (off + k) r8 omega
+                      ∙ lane_set_other c7 (off + 7) (off + k) r7 omega
+                      ∙ lane_set_other c6 (off + 6) (off + k) r6 omega
+                      ∙ lane_set_other c5 (off + 5) (off + k) r5 omega
+                      ∙ lane_set_other c4 (off + 4) (off + k) r4 omega
+                      ∙ lane_set_other c3 (off + 3) (off + k) r3 omega
+                      ∙ lane_set_other c2 (off + 2) (off + k) r2 omega
+                      ∙ lane_set_same c1 (off + 1) (off + k) r1 (omega (hl c1 l1)) omega in
+                ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+                ∙ finish_row9 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ r1 c0 m off (0 + k * 9)
+                    known.dot9_seq64_opt-coeffs-2.ensures.value hs0 hs1 hs2 hs3 hs4 hs5 hs6 hs7 hs8
+                    (lane_from_some m (0 + k * 9 + 0) 9 _ omega known.element-sh4-10.is)
+                    (lane_from_some m (0 + k * 9 + 1) 10 _ omega known.element-sh4-11.is)
+                    (lane_from_some m (0 + k * 9 + 2) 11 _ omega known.element-sh4-12.is)
+                    (lane_from_some m (0 + k * 9 + 3) 12 _ omega known.element-sh4-13.is)
+                    (lane_from_some m (0 + k * 9 + 4) 13 _ omega known.element-sh4-14.is)
+                    (lane_from_some m (0 + k * 9 + 5) 14 _ omega known.element-sh4-15.is)
+                    (lane_from_some m (0 + k * 9 + 6) 15 _ omega known.element-sh4-16.is)
+                    (lane_from_some m (0 + k * 9 + 7) 16 _ omega known.element-sh4-17.is)
+                    (lane_from_some m (0 + k * 9 + 8) 17 _ omega known.element-sh4-18.is)
+            | inr s2 ↦ elim s2
+                [ inl ek ↦
+                    let w = lane_set_other c8 (off + 8) (off + k) r8 omega
+                          ∙ lane_set_other c7 (off + 7) (off + k) r7 omega
+                          ∙ lane_set_other c6 (off + 6) (off + k) r6 omega
+                          ∙ lane_set_other c5 (off + 5) (off + k) r5 omega
+                          ∙ lane_set_other c4 (off + 4) (off + k) r4 omega
+                          ∙ lane_set_other c3 (off + 3) (off + k) r3 omega
+                          ∙ lane_set_same c2 (off + 2) (off + k) r2 (omega (hl c2 l2)) omega in
+                    ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+                    ∙ finish_row9 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ r2 c0 m off (0 + k * 9)
+                        known.dot9_seq64_opt-coeffs-3.ensures.value hs0 hs1 hs2 hs3 hs4 hs5 hs6 hs7 hs8
+                        (lane_from_some m (0 + k * 9 + 0) 18 _ omega known.element-sh4-19.is)
+                        (lane_from_some m (0 + k * 9 + 1) 19 _ omega known.element-sh4-20.is)
+                        (lane_from_some m (0 + k * 9 + 2) 20 _ omega known.element-sh4-21.is)
+                        (lane_from_some m (0 + k * 9 + 3) 21 _ omega known.element-sh4-22.is)
+                        (lane_from_some m (0 + k * 9 + 4) 22 _ omega known.element-sh4-23.is)
+                        (lane_from_some m (0 + k * 9 + 5) 23 _ omega known.element-sh4-24.is)
+                        (lane_from_some m (0 + k * 9 + 6) 24 _ omega known.element-sh4-25.is)
+                        (lane_from_some m (0 + k * 9 + 7) 25 _ omega known.element-sh4-26.is)
+                        (lane_from_some m (0 + k * 9 + 8) 26 _ omega known.element-sh4-27.is)
+                | inr s3 ↦ elim s3
+                    [ inl ek ↦
+                        let w = lane_set_other c8 (off + 8) (off + k) r8 omega
+                              ∙ lane_set_other c7 (off + 7) (off + k) r7 omega
+                              ∙ lane_set_other c6 (off + 6) (off + k) r6 omega
+                              ∙ lane_set_other c5 (off + 5) (off + k) r5 omega
+                              ∙ lane_set_other c4 (off + 4) (off + k) r4 omega
+                              ∙ lane_set_same c3 (off + 3) (off + k) r3 (omega (hl c3 l3)) omega in
+                        ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+                        ∙ finish_row9 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ r3 c0 m off (0 + k * 9)
+                            known.dot9_seq64_opt-coeffs-4.ensures.value hs0 hs1 hs2 hs3 hs4 hs5 hs6 hs7 hs8
+                            (lane_from_some m (0 + k * 9 + 0) 27 _ omega known.element-sh4-28.is)
+                            (lane_from_some m (0 + k * 9 + 1) 28 _ omega known.element-sh4-29.is)
+                            (lane_from_some m (0 + k * 9 + 2) 29 _ omega known.element-sh4-30.is)
+                            (lane_from_some m (0 + k * 9 + 3) 30 _ omega known.element-sh4-31.is)
+                            (lane_from_some m (0 + k * 9 + 4) 31 _ omega known.element-sh4-32.is)
+                            (lane_from_some m (0 + k * 9 + 5) 32 _ omega known.element-sh4-33.is)
+                            (lane_from_some m (0 + k * 9 + 6) 33 _ omega known.element-sh4-34.is)
+                            (lane_from_some m (0 + k * 9 + 7) 34 _ omega known.element-sh4-35.is)
+                            (lane_from_some m (0 + k * 9 + 8) 35 _ omega known.element-sh4-36.is)
+                    | inr s4 ↦ elim s4
+                        [ inl ek ↦
+                            let w = lane_set_other c8 (off + 8) (off + k) r8 omega
+                                  ∙ lane_set_other c7 (off + 7) (off + k) r7 omega
+                                  ∙ lane_set_other c6 (off + 6) (off + k) r6 omega
+                                  ∙ lane_set_other c5 (off + 5) (off + k) r5 omega
+                                  ∙ lane_set_same c4 (off + 4) (off + k) r4 (omega (hl c4 l4)) omega in
+                            ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+                            ∙ finish_row9 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ r4 c0 m off (0 + k * 9)
+                                known.dot9_seq64_opt-coeffs-5.ensures.value hs0 hs1 hs2 hs3 hs4 hs5 hs6 hs7 hs8
+                                (lane_from_some m (0 + k * 9 + 0) 36 _ omega known.element-sh4-37.is)
+                                (lane_from_some m (0 + k * 9 + 1) 37 _ omega known.element-sh4-38.is)
+                                (lane_from_some m (0 + k * 9 + 2) 38 _ omega known.element-sh4-39.is)
+                                (lane_from_some m (0 + k * 9 + 3) 39 _ omega known.element-sh4-40.is)
+                                (lane_from_some m (0 + k * 9 + 4) 40 _ omega known.element-sh4-41.is)
+                                (lane_from_some m (0 + k * 9 + 5) 41 _ omega known.element-sh4-42.is)
+                                (lane_from_some m (0 + k * 9 + 6) 42 _ omega known.element-sh4-43.is)
+                                (lane_from_some m (0 + k * 9 + 7) 43 _ omega known.element-sh4-44.is)
+                                (lane_from_some m (0 + k * 9 + 8) 44 _ omega known.element-sh4-45.is)
+                        | inr s5 ↦ elim s5
+                            [ inl ek ↦
+                                let w = lane_set_other c8 (off + 8) (off + k) r8 omega
+                                      ∙ lane_set_other c7 (off + 7) (off + k) r7 omega
+                                      ∙ lane_set_other c6 (off + 6) (off + k) r6 omega
+                                      ∙ lane_set_same c5 (off + 5) (off + k) r5 (omega (hl c5 l5)) omega in
+                                ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+                                ∙ finish_row9 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ r5 c0 m off (0 + k * 9)
+                                    known.dot9_seq64_opt-coeffs-6.ensures.value hs0 hs1 hs2 hs3 hs4 hs5 hs6 hs7 hs8
+                                    (lane_from_some m (0 + k * 9 + 0) 45 _ omega known.element-sh4-46.is)
+                                    (lane_from_some m (0 + k * 9 + 1) 46 _ omega known.element-sh4-47.is)
+                                    (lane_from_some m (0 + k * 9 + 2) 47 _ omega known.element-sh4-48.is)
+                                    (lane_from_some m (0 + k * 9 + 3) 48 _ omega known.element-sh4-49.is)
+                                    (lane_from_some m (0 + k * 9 + 4) 49 _ omega known.element-sh4-50.is)
+                                    (lane_from_some m (0 + k * 9 + 5) 50 _ omega known.element-sh4-51.is)
+                                    (lane_from_some m (0 + k * 9 + 6) 51 _ omega known.element-sh4-52.is)
+                                    (lane_from_some m (0 + k * 9 + 7) 52 _ omega known.element-sh4-53.is)
+                                    (lane_from_some m (0 + k * 9 + 8) 53 _ omega known.element-sh4-54.is)
+                            | inr s6 ↦ elim s6
+                                [ inl ek ↦
+                                    let w = lane_set_other c8 (off + 8) (off + k) r8 omega
+                                          ∙ lane_set_other c7 (off + 7) (off + k) r7 omega
+                                          ∙ lane_set_same c6 (off + 6) (off + k) r6 (omega (hl c6 l6)) omega in
+                                    ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+                                    ∙ finish_row9 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ r6 c0 m off (0 + k * 9)
+                                        known.dot9_seq64_opt-coeffs-7.ensures.value hs0 hs1 hs2 hs3 hs4 hs5 hs6 hs7 hs8
+                                        (lane_from_some m (0 + k * 9 + 0) 54 _ omega known.element-sh4-55.is)
+                                        (lane_from_some m (0 + k * 9 + 1) 55 _ omega known.element-sh4-56.is)
+                                        (lane_from_some m (0 + k * 9 + 2) 56 _ omega known.element-sh4-57.is)
+                                        (lane_from_some m (0 + k * 9 + 3) 57 _ omega known.element-sh4-58.is)
+                                        (lane_from_some m (0 + k * 9 + 4) 58 _ omega known.element-sh4-59.is)
+                                        (lane_from_some m (0 + k * 9 + 5) 59 _ omega known.element-sh4-60.is)
+                                        (lane_from_some m (0 + k * 9 + 6) 60 _ omega known.element-sh4-61.is)
+                                        (lane_from_some m (0 + k * 9 + 7) 61 _ omega known.element-sh4-62.is)
+                                        (lane_from_some m (0 + k * 9 + 8) 62 _ omega known.element-sh4-63.is)
+                                | inr s7 ↦ elim s7
+                                    [ inl ek ↦
+                                        let w = lane_set_other c8 (off + 8) (off + k) r8 omega
+                                              ∙ lane_set_same c7 (off + 7) (off + k) r7 (omega (hl c7 l7)) omega in
+                                        ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+                                        ∙ finish_row9 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ r7 c0 m off (0 + k * 9)
+                                            known.dot9_seq64_opt-coeffs-8.ensures.value hs0 hs1 hs2 hs3 hs4 hs5 hs6 hs7 hs8
+                                            (lane_from_some m (0 + k * 9 + 0) 63 _ omega known.element-sh4-64.is)
+                                            (lane_from_some m (0 + k * 9 + 1) 64 _ omega known.element-sh4-65.is)
+                                            (lane_from_some m (0 + k * 9 + 2) 65 _ omega known.element-sh4-66.is)
+                                            (lane_from_some m (0 + k * 9 + 3) 66 _ omega known.element-sh4-67.is)
+                                            (lane_from_some m (0 + k * 9 + 4) 67 _ omega known.element-sh4-68.is)
+                                            (lane_from_some m (0 + k * 9 + 5) 68 _ omega known.element-sh4-69.is)
+                                            (lane_from_some m (0 + k * 9 + 6) 69 _ omega known.element-sh4-70.is)
+                                            (lane_from_some m (0 + k * 9 + 7) 70 _ omega known.element-sh4-71.is)
+                                            (lane_from_some m (0 + k * 9 + 8) 71 _ omega known.element-sh4-72.is)
+                                    | inr ek ↦
+                                        let w = lane_set_same c8 (off + 8) (off + k) r8 (omega (hl c8 l8)) omega in
+                                        ap (λ xs. canonicalize (lane_f64 xs (off + k))) known.end-coeffs ∙ ap canonicalize w
+                                        ∙ finish_row9 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ r8 c0 m off (0 + k * 9)
+                                            known.dot9_seq64_opt-coeffs-9.ensures.value hs0 hs1 hs2 hs3 hs4 hs5 hs6 hs7 hs8
+                                            (lane_from_some m (0 + k * 9 + 0) 72 _ omega known.element-sh4-73.is)
+                                            (lane_from_some m (0 + k * 9 + 1) 73 _ omega known.element-sh4-74.is)
+                                            (lane_from_some m (0 + k * 9 + 2) 74 _ omega known.element-sh4-75.is)
+                                            (lane_from_some m (0 + k * 9 + 3) 75 _ omega known.element-sh4-76.is)
+                                            (lane_from_some m (0 + k * 9 + 4) 76 _ omega known.element-sh4-77.is)
+                                            (lane_from_some m (0 + k * 9 + 5) 77 _ omega known.element-sh4-78.is)
+                                            (lane_from_some m (0 + k * 9 + 6) 78 _ omega known.element-sh4-79.is)
+                                            (lane_from_some m (0 + k * 9 + 7) 79 _ omega known.element-sh4-80.is)
+                                            (lane_from_some m (0 + k * 9 + 8) 80 _ omega known.element-sh4-81.is) ] ] ] ] ] ] ] ]
+
+pub apply_sh_b123_batch_opt-loop-ch-preserved {𝓁} : apply_sh_b123_batch_opt-loop-ch-preserved-goal {𝓁}
+apply_sh_b123_batch_opt-loop-ch-preserved known =
+    let base = known.base.result in
+    let h_b1_len = known.apply_sh_b1_inplace_opt.ensures.len in
+    let h_b2_len = known.apply_sh_b2_inplace_opt.ensures.len in
+    let h_b3_len = known.apply_sh_b3_inplace_opt.ensures.len in
+    let h_b1_v = known.apply_sh_b1_inplace_opt.ensures.vals in
+    let h_b2_v = known.apply_sh_b2_inplace_opt.ensures.vals in
+    let h_b3_v = known.apply_sh_b3_inplace_opt.ensures.vals in
+    let h_b1_o = known.apply_sh_b1_inplace_opt.ensures.other in
+    let h_b2_o = known.apply_sh_b2_inplace_opt.ensures.other in
+    let h_b3_o = known.apply_sh_b3_inplace_opt.ensures.other in
+    let h_len0 = known.loop-ch.invariant.1 in
+    let h_unmod = known.loop-ch.invariant.2 in
+    let h_pb1 = known.loop-ch.invariant.3 in
+    let h_pb2 = known.loop-ch.invariant.4 in
+    let h_pb3 = known.loop-ch.invariant.5 in
+    let h_req = known.requires.3 in
+    let h_ch_lt = known.loop-ch-test.is in
+    let h_base = known.base.is in
+    let h_ch1 = known.ch.is in
+    ( omega
+    , grind only (h_len0, h_b1_len, h_b2_len, h_b3_len)
+    , λ q hq_lo hq_hi k hk.
+        let idx = q * 15 + k in
+        let e3 = h_b3_o idx omega (inr omega) in
+        let e2 = h_b2_o idx omega (inr omega) in
+        let e1 = h_b1_o idx omega (inr omega) in
+        let e0 = h_unmod q omega hq_hi k hk in
+        e3 ∙ e2 ∙ e1 ∙ e0
+    , λ q hq k hk.
+        let cases : (q < known.loop-ch.ch) ⊎ (q ≡ known.loop-ch.ch) = omega in
+        elim cases
+            [ inl lt ↦
+                let idx = q * 15 + k in
+                let e3 = h_b3_o idx omega (inl omega) in
+                let e2 = h_b2_o idx omega (inl omega) in
+                let e1 = h_b1_o idx omega (inl omega) in
+                ap canonicalize (e3 ∙ e2 ∙ e1) ∙ h_pb1 q lt k hk
+            | inr eq ↦
+                let idx = q * 15 + k in
+                let e3 = h_b3_o idx omega (inl omega) in
+                let e2 = h_b2_o idx omega (inl omega) in
+                let h_dot = dot_off64_congr known.loop-ch.coeffs (q * 15) known.args.coeffs.old (q * 15)
+                    known.args.sh1.now (0 + k * 3) 3
+                    (λ j hj. h_unmod q omega omega j omega) in
+                grind only (eq, h_base, e3, e2, h_b1_v k hk, h_dot) ]
+    , λ q hq k hk.
+        let cases : (q < known.loop-ch.ch) ⊎ (q ≡ known.loop-ch.ch) = omega in
+        elim cases
+            [ inl lt ↦
+                let idx = q * 15 + 3 + k in
+                let e3 = h_b3_o idx omega (inl omega) in
+                let e2 = h_b2_o idx omega (inl omega) in
+                let e1 = h_b1_o idx omega (inl omega) in
+                ap canonicalize (e3 ∙ e2 ∙ e1) ∙ h_pb2 q lt k hk
+            | inr eq ↦
+                let idx = q * 15 + 3 + k in
+                let e3 = h_b3_o idx omega (inl omega) in
+                let h_dot = dot_off64_congr known.borrow-apply_sh_b1_inplace_opt.new (q * 15 + 3)
+                    known.args.coeffs.old (q * 15 + 3)
+                    known.args.sh2.now (0 + k * 5) 5
+                    (λ j hj.
+                        let o1 = h_b1_o (q * 15 + 3 + j) omega (inr omega) in
+                        let o0 = h_unmod q omega omega (3 + j) omega in
+                        grind only (o1, o0)) in
+                grind only (eq, h_base, e3, h_b2_v k hk, h_dot) ]
+    , λ q hq k hk.
+        let cases : (q < known.loop-ch.ch) ⊎ (q ≡ known.loop-ch.ch) = omega in
+        elim cases
+            [ inl lt ↦
+                let idx = q * 15 + 8 + k in
+                let e3 = h_b3_o idx omega (inl omega) in
+                let e2 = h_b2_o idx omega (inl omega) in
+                let e1 = h_b1_o idx omega (inl omega) in
+                ap canonicalize (e3 ∙ e2 ∙ e1) ∙ h_pb3 q lt k hk
+            | inr eq ↦
+                let h_dot = dot_off64_congr known.borrow-apply_sh_b2_inplace_opt.new (q * 15 + 8)
+                    known.args.coeffs.old (q * 15 + 8)
+                    known.args.sh3.now (0 + k * 7) 7
+                    (λ j hj.
+                        let o2 = h_b2_o (q * 15 + 8 + j) omega (inr omega) in
+                        let o1 = h_b1_o (q * 15 + 8 + j) omega (inr omega) in
+                        let o0 = h_unmod q omega omega (8 + j) omega in
+                        grind only (o2, o1, o0)) in
+                grind only (eq, h_base, h_b3_v k hk, h_dot) ] )

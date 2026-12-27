@@ -1,0 +1,3 @@
+-- Re-export exact binary64 SH dot-product specs from supersplat_base and dsp_core.
+pub from Rattle.supersplat_base.specs use
+    clane_f64, dot_off64, dot_seq64, fir_mac64, lane_f64, sh_row_f64, wlane_f32, zero64

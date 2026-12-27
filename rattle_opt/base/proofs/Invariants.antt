@@ -1,0 +1,48 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.supersplat_base.crate.given use
+    apply_band_inplace_base-given, apply_band_out_base-given, dp_base-given
+from Rattle.supersplat_base.specs use dot_off64, lane_f64, sh_row_f64
+from RattleIeee.Float use canonicalize
+from native.List use length
+from std.Path use ◌≡◌
+
+abbrev pub dp_base {𝓁} : dp_base-given {𝓁, _}
+dp_base = record {
+  loop-i = λ now.
+    (now.i ≤ now.n)
+    × (canonicalize now.sum ≡ dot_off64 now.src.now now.s_off now.mat.now now.m_off now.i);
+  loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub apply_band_out_base {𝓁} : apply_band_out_base-given {𝓁, _}
+apply_band_out_base = record {
+  loop-r = λ now.
+    (now.r ≤ now.n)
+    × (length now.dst.old ≡ length now.args.dst.old)
+    × ((k : ℕ) → k < now.r →
+        canonicalize (lane_f64 now.dst.old (now.s_off + k))
+        ≡ sh_row_f64 now.mat.now 0 now.src.now now.s_off now.n k);
+  loop-r-measure = λ now. now.n - now.r;
+}
+
+abbrev pub apply_band_inplace_base {𝓁} : apply_band_inplace_base-given {𝓁, _}
+apply_band_inplace_base = record {
+  loop-c = λ now.
+    (now.c ≤ now.n)
+    × (length now.scratch.old ≡ length now.args.scratch.old)
+    × ((k : ℕ) → k < now.c →
+        lane_f64 now.scratch.old k ≡ lane_f64 now.dst.old (now.s_off + k));
+  loop-c-measure = λ now. now.n - now.c;
+  loop-r = λ now.
+    (now.r ≤ now.n)
+    × (length now.dst.old ≡ length now.args.dst.old)
+    × ((k : ℕ) → k < now.n →
+        lane_f64 now.scratch.old k ≡ lane_f64 now.args.dst.old (now.s_off + k))
+    × ((k : ℕ) → k < now.r →
+        canonicalize (lane_f64 now.dst.old (now.s_off + k))
+        ≡ sh_row_f64 now.mat.now 0 now.args.dst.old now.s_off now.n k);
+  loop-r-measure = λ now. now.n - now.r;
+}

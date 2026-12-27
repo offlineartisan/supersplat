@@ -1,0 +1,62 @@
+from RattleGenerated.Prelude use ThisTarget, inl, inr, ◌⊎◌
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌<◌
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_set_other, at_set_same
+from Rattle.dsp_core.specs.Lemmas.Canon use canon, canon-idem
+from Rattle.supersplat_base.crate.needs use apply_band_inplace_base-loop-r-preserved-goal
+from Rattle.supersplat_base.specs use dot_off64, fir_mac64, lane_f64, sh_row_f64
+from RattleIeee.Float use Float, canonicalize
+from native.List use elements, get_elem?-eq-get_or, lengths
+from std.List use List
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+pub dot_off64_step :
+    (a : List Float) (a_off : ℕ) (b : List Float) (b_off k : ℕ)
+    → dot_off64 a a_off b b_off (k + 1)
+      ≡ fir_mac64 (dot_off64 a a_off b b_off k) (lane_f64 a (a_off + k)) (lane_f64 b (b_off + k))
+dot_off64_step a a_off b b_off k =
+    let next : k + 1 ≡ suc k = omega in
+    ap (dot_off64 a a_off b b_off) next
+
+pub dot_off64_congr :
+    (a1 : List Float) (o1 : ℕ) (a2 : List Float) (o2 : ℕ)
+    (b : List Float) (bo n : ℕ)
+    → ((k : ℕ) → k < n → lane_f64 a1 (o1 + k) ≡ lane_f64 a2 (o2 + k))
+    → dot_off64 a1 o1 b bo n ≡ dot_off64 a2 o2 b bo n
+dot_off64_congr a1 o1 a2 o2 b bo zero _ = refl
+dot_off64_congr a1 o1 a2 o2 b bo (suc k) eq =
+    let ih = dot_off64_congr a1 o1 a2 o2 b bo k (λ j hj. eq j omega) in
+    let ek = eq k omega in
+    grind (ih, ek)
+
+pub ruleset default_tactic = (
+    auto,
+    canon,
+    canon-idem,
+    dot_off64_step,
+    get_elem?-eq-get_or,
+    elements,
+    lengths,
+    at_set_same,
+    at_set_other,
+)
+
+pub apply_band_inplace_base-loop-r-preserved {𝓁} : apply_band_inplace_base-loop-r-preserved-goal {𝓁}
+apply_band_inplace_base-loop-r-preserved known =
+    let h_dp :
+        dot_off64 known.loop-c.scratch 0 known.args.mat.now (known.loop-r.r * known.args.n) known.args.n
+        ≡ dot_off64 known.args.dst.old known.args.s_off known.args.mat.now (known.loop-r.r * known.args.n) known.args.n
+        = dot_off64_congr known.loop-c.scratch 0 known.args.dst.old known.args.s_off
+            known.args.mat.now (known.loop-r.r * known.args.n) known.args.n
+            (λ j hj. grind (known.loop-r.invariant.2 j hj)) in
+    ( omega
+    , grind (lengths, known.loop-r.invariant.1, known.element-dst.is)
+    , known.loop-r.invariant.2
+    , λ k hk.
+        let prev = known.loop-r.invariant.3 in
+        let cases : (k < known.loop-r.r) ⊎ (k ≡ known.loop-r.r) = omega in
+        elim cases
+            [ inl lt ↦ grind (prev k lt, elements, lengths, known.loop-r.invariant.1)
+            | inr eq ↦ grind (eq, known.dp_base-dst.ensures.value, h_dp, elements, lengths, known.loop-r.invariant.1) ] )
